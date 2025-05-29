@@ -3,9 +3,10 @@ import tkinter as tk
 import customtkinter as ctk
 from PIL import Image,ImageTk
 import time
-from tkinter import messagebox
+from tkinter import messagebox,font
 import pygame
 import csv
+
 
 pygame.mixer.init()
 
@@ -17,15 +18,14 @@ power_up=[]
 burned_list=[]
 
 dice_dict={
-            1:ctk.CTkImage(light_image=Image.open("dice1.png"),dark_image=Image.open("dice1.png"),size=(75,75)),
-            2:ctk.CTkImage(light_image=Image.open("dice2.png"),dark_image=Image.open("dice2.png"),size=(75,75)),
-            3:ctk.CTkImage(light_image=Image.open("dice3.png"),dark_image=Image.open("dice3.png"),size=(75,75)),
-            4:ctk.CTkImage(light_image=Image.open("dice4.png"),dark_image=Image.open("dice4.png"),size=(75,75)),
-            5:ctk.CTkImage(light_image=Image.open("dice5.png"),dark_image=Image.open("dice5.png"),size=(75,75)),
-            6:ctk.CTkImage(light_image=Image.open("dice6.png"),dark_image=Image.open("dice6.png"),size=(75,75))
+            1:ctk.CTkImage(light_image=Image.open("asset/img/dice1.png"),dark_image=Image.open("asset/img/dice1.png"),size=(75,75)),
+            2:ctk.CTkImage(light_image=Image.open("asset/img/dice2.png"),dark_image=Image.open("asset/img/dice2.png"),size=(75,75)),
+            3:ctk.CTkImage(light_image=Image.open("asset/img/dice3.png"),dark_image=Image.open("asset/img/dice3.png"),size=(75,75)),
+            4:ctk.CTkImage(light_image=Image.open("asset/img/dice4.png"),dark_image=Image.open("asset/img/dice4.png"),size=(75,75)),
+            5:ctk.CTkImage(light_image=Image.open("asset/img/dice5.png"),dark_image=Image.open("asset/img/dice5.png"),size=(75,75)),
+            6:ctk.CTkImage(light_image=Image.open("asset/img/dice6.png"),dark_image=Image.open("asset/img/dice6.png"),size=(75,75))
         }
 
-my_font=("k8x12",30)
 
 ctk.set_appearance_mode("dark")
 
@@ -33,10 +33,13 @@ ctk.set_default_color_theme("blue")
 
 root=ctk.CTk()
 
+#font設定
+font_30 = ('k8x12' ,30)
+font_70 = ('k8x12' , 70)
+font_45_b = ('k8x12',45,'bold')
+font_50_b= ('k8x12' ,50 ,"bold")
+
 root.configure(fg_color="black")
-
-
-dice_font=("k8x12",70)
 
 root.title("チンチロrpg")
 
@@ -156,7 +159,7 @@ def Base(x):#難易度分岐　基礎
     def form_raise():
         name=name_entry.get()
         if name=="":
-            canvas_name_entry.itemconfig(name_text,text="名前が入力されてないよ",font=my_font)
+            canvas_name_entry.itemconfig(name_text,text="名前が入力されてないよ",font=font_30)
             return
         if len(name)>5:
             canvas_name_entry.itemconfig(name_text,text="名前が長すぎます")
@@ -178,26 +181,26 @@ def Base(x):#難易度分岐　基礎
             label_name=ctk.CTkLabel(
                 frame_player_status,
                 text=f"勇者：{name}",
-                font=status_font,
+                font=font_50_b,
                 width=260
             )
             label_name.place(x=10,y=25,anchor="nw")
             #bgm
             if x==1:
                 def base_bgm():
-                    pygame.mixer.music.load("nc243594_【レトロ】戦闘BGM【ファミコン風】.mp3")
+                    pygame.mixer.music.load("asset/se/easy/bgm.mp3")
                     pygame.mixer.music.set_volume(0.3)
                     pygame.mixer.music.play(-1)
                 base_bgm()
             if x==2:
                 def base_bgm():
-                    pygame.mixer.music.load("ゴーレム.wav")
+                    pygame.mixer.music.load("asset/se/normal/bgm.wav")
                     pygame.mixer.music.set_volume(0.3)
                     pygame.mixer.music.play(-1)
                 base_bgm()
             if x==3:
                 def base_bgm():
-                    pygame.mixer.music.load("nc269279_トラコンクエストⅡ.mp3")
+                    pygame.mixer.music.load("asset/se/hard/bgm.mp3")
                     pygame.mixer.music.set_volume(0.3)
                     pygame.mixer.music.play(-1)
         base_bgm()
@@ -207,7 +210,7 @@ def Base(x):#難易度分岐　基礎
         def easy_mode():
             count_status.set(5)
             hp_status.set(300)
-            image_path="vol2.png"
+            image_path="asset/img/easy/char.png"
             image=Image.open(image_path)
             image_resize=image.resize((680,567),Image.LANCZOS)
             ctk_image=ctk.CTkImage(light_image=image_resize,dark_image=image_resize,size=(680,567))
@@ -269,7 +272,7 @@ def Base(x):#難易度分岐　基礎
                 burn=random.randint(5,15)
                 player-=burn
                 hp_status.set(player)
-                label_enemy_log.insert("0.0",f"火傷を負っている　{burn}のダメージを負った\n")
+                label_enemy_log.insert("0.0",f"火傷を負っている {burn}のダメージを負った\n")
                 burned_list.pop(-1)
                 status()
             if player<=0:
@@ -277,7 +280,7 @@ def Base(x):#難易度分岐　基礎
                 lose()
                 lose_form(1)
             elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者の勝利　{turn}ターン")
+                messagebox.showinfo("",f"おめでとう！勇者の勝利 {turn}ターン")
                 win()
                 win_form(1)
             #ターン経過
@@ -329,7 +332,7 @@ def Base(x):#難易度分岐　基礎
             level=ctk.CTkLabel(
                 frame_cureent,
                     text="難易度：かんたん",
-                    font=status_font,
+                    font=font_50_b,
                     width=150
             )
             level.place(x=30,y=30,anchor="nw")
@@ -408,7 +411,7 @@ def Base(x):#難易度分岐　基礎
             root.after(2000,enemy_attack)
     elif x==2:
         def normal_mode():
-            image_path="DQ_goleum.png"
+            image_path="asset/img/normal/char.png"
             image=Image.open(image_path)
             image_resize=image.resize((680,567),Image.LANCZOS)
             ctk_image=ctk.CTkImage(light_image=image_resize,dark_image=image_resize,size=(680,567))
@@ -543,7 +546,7 @@ def Base(x):#難易度分岐　基礎
                 frame_cureent,
                     text="難易度：ふつう",
                     text_color="white",
-                    font=status_font,
+                    font=font_50_b,
                     width=150
             )
             level.place(x=30,y=30,anchor="nw")
@@ -622,7 +625,7 @@ def Base(x):#難易度分岐　基礎
             root.after(2000,enemy_attack)
     else:
         def hard_mode():
-            image_path="DQR1black.box.png"
+            image_path="asset/img/hard/char.png"
             image=Image.open(image_path)
             image_resize=image.resize((680,567),Image.LANCZOS)
             ctk_image=ctk.CTkImage(light_image=image_resize,dark_image=image_resize,size=(680,567))
@@ -762,7 +765,7 @@ def Base(x):#難易度分岐　基礎
                 frame_cureent,
                     text="難易度：むずかしい",
                     text_color="white",
-                    font=status_font,
+                    font=font_50_b,
                     width=150
             )
             level.place(x=30,y=30,anchor="nw")
@@ -900,58 +903,58 @@ def status():
 
 
 def attack_music_normal():
-    music=pygame.mixer.Sound("nc254908_【ドラクエ】_攻撃_効果音.mp3")
+    music=pygame.mixer.Sound("asset/se/attack_normal.mp3")
     music.play()
 
 def attack_music_high():
-    music=pygame.mixer.Sound("刀で斬る1.mp3")
+    music=pygame.mixer.Sound("asset/se/attack_high.mp3")
     music.play()
 
 def attacked_music_normal():
-    music=pygame.mixer.Sound("nc246178_【DQ1】敵攻撃音_高音質.wav")
+    music=pygame.mixer.Sound("asset/se/attacked_normal_1.wav")
     music.play()
     time.sleep(0.25)
-    music=pygame.mixer.Sound("打撃2.mp3")
+    music=pygame.mixer.Sound("asset/se/attaced_normal_2.mp3")
     music.play()
 
 def attacked_music_high():
-    music=pygame.mixer.Sound("斧で斬る1.mp3")
+    music=pygame.mixer.Sound("asset/se/attacked_high.mp3")
     music.play()
 
 def heal_music():
-    music=pygame.mixer.Sound("回復.wav")
+    music=pygame.mixer.Sound("asset/se/heal.wav")
     music.play()
 
 
 def powerup_music():
-    music=pygame.mixer.Sound("nc179212_【高音質】ドラクエ_攻撃呪文_ﾋﾟﾛﾋﾟﾛﾋﾟﾛ.wav")
+    music=pygame.mixer.Sound("asset/se/powerUp.wav")
     music.play()
 
 def burn():
-    music=pygame.mixer.Sound("火炎魔法3.mp3")
+    music=pygame.mixer.Sound("asset/se/burn.mp3")
     music.play()
 
 def win():
-    music=pygame.mixer.Sound("nc179246_【高音質】ドラクエ___戦闘で勝利___効果音.wav")
+    music=pygame.mixer.Sound("asset/se/win.wav")
     music.play()
 
 def lose():
-    music=pygame.mixer.Sound("nc179247__【高音質】ドラクエ___全滅___効果音.wav")
+    music=pygame.mixer.Sound("asset/se/lose.wav")
     music.play()
 
 def miss():
-    music=pygame.mixer.Sound("nc252617_攻撃ミス.wav")
+    music=pygame.mixer.Sound("asset/se/miss.wav")
     music.play()
 
 def masic():
-    music=pygame.mixer.Sound("nc179212_【高音質】ドラクエ_攻撃呪文_ﾋﾟﾛﾋﾟﾛﾋﾟﾛ.wav")
+    music=pygame.mixer.Sound("asset/se/heal.wav")
     music.play()
 
 def enemy_masic():
-    music=pygame.mixer.Sound("nc179212_【高音質】ドラクエ_攻撃呪文_ﾋﾟﾛﾋﾟﾛﾋﾟﾛ.wav")
+    music=pygame.mixer.Sound("asset/se/heal.wav")
     music.play()
     time.sleep(0.25)
-    music=pygame.mixer.Sound("打撃2.mp3")
+    music=pygame.mixer.Sound("asset/se/attacked_normal_2.mp3")
     music.play()
 
 def command_raise():
@@ -983,18 +986,18 @@ def win_form(x:int):
     rank_int=0
     credit=tk.Canvas(win_frame,width=2000,height=500,bg="black",highlightthickness=0)
     credit.place(relx=0.05,rely=0.52)
-    credit.create_text(100,30,anchor="nw",text="クレジット",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(0,130,anchor="nw",text="プログラム：下園",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(650,30,anchor="nw",text="制作した感想",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=("k8x12",25,"bold"),fill="white",width=800,)
-    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=("k8x12",24,"bold"),fill="white",width=500)
+    credit.create_text(100,30,anchor="nw",text="クレジット",font=font_45_b,fill="white")
+    credit.create_text(0,130,anchor="nw",text="プログラム：下園",font=font_45_b,fill="white")
+    credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=font_45_b,fill="white")
+    credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=font_45_b,fill="white")
+    credit.create_text(650,30,anchor="nw",text="制作した感想",font=font_45_b,fill="white")
+    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=font_30,fill="white",width=800,)
+    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=font_30,fill="white",width=500)
 
     if x==1:#easymodeの勝利画面
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=my_font)
+        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("easy_mode.csv","r") as rank:
+        with open("db/easy.csv","r") as rank:
             dict=list(csv.DictReader(rank))
             add_data={"名前":name,"turn":turn}
             dict.append(add_data)
@@ -1005,19 +1008,19 @@ def win_form(x:int):
                 users_rank=len(sort_dict)-rank_int
                 ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
                 rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=my_font)
+        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=my_font)
+        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=font_30)
         message_label_2.place(relx=0.15,rely=0.45,relheight=0.05,relwidth=0.7)
-        with open("easy_mode.csv","w") as save:
+        with open("db/easy.csv","w") as save:
             fieldname=["名前","turn"]
             writer=csv.DictWriter(save,fieldnames=fieldname)
             writer.writeheader()
             writer.writerows(sort_dict)
     if x==2:#normal
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=my_font,width=500)
+        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("normal_mode.csv","r") as rank:
+        with open("db/normal.csv","r") as rank:
             dict=list(csv.DictReader(rank))
             add_data={"名前":name,"turn":turn}
             dict.append(add_data)
@@ -1028,19 +1031,19 @@ def win_form(x:int):
                 users_rank=len(sort_dict)-rank_int
                 ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
                 rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=my_font)
+        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=my_font)
+        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=font_30)
         message_label_2.place(relx=0.15,rely=0.45,relheight=0.05,relwidth=0.7)
-        with open("normal_mode.csv","w") as save:
+        with open("db/normal.csv","w") as save:
             fieldname=["名前","turn"]
             writer=csv.DictWriter(save,fieldnames=fieldname)
             writer.writeheader()
             writer.writerows(sort_dict)
     if x==3:#hard
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=my_font,width=500)
+        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("hard_mode.csv","r") as rank:
+        with open("db/hard.csv","r") as rank:
             dict=list(csv.DictReader(rank))
             add_data={"名前":name,"turn":turn}
             dict.append(add_data)
@@ -1051,11 +1054,11 @@ def win_form(x:int):
                 users_rank=len(sort_dict)-rank_int
                 ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
                 rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=my_font)
+        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=my_font)
+        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=font_30)
         message_label_2.place(relx=0.15,rely=0.45,relheight=0.05,relwidth=0.7)
-        with open("hard_mode.csv","w") as save:
+        with open("db/hard.csv","w") as save:
             fieldname=["名前","turn"]
             writer=csv.DictWriter(save,fieldnames=fieldname)
             writer.writeheader()
@@ -1084,66 +1087,66 @@ def lose_form(x):
     rank_int=0
     credit=tk.Canvas(win_frame,width=2000,height=500,bg="black",highlightthickness=0)
     credit.place(relx=0.05,rely=0.52)
-    credit.create_text(100,30,anchor="nw",text="クレジット",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(0,130,anchor="nw",text="プログラム：下園",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(650,30,anchor="nw",text="制作した感想",font=("k8x12",60,"bold"),fill="white")
-    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=("k8x12",25,"bold"),fill="white",width=800,)
-    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=("k8x12",24,"bold"),fill="white",width=800)
+    credit.create_text(100,30,anchor="nw",text="クレジット",font=font_45_b,fill="white")
+    credit.create_text(0,130,anchor="nw",text="プログラム：下園",font=font_45_b,fill="white")
+    credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=font_45_b,fill="white")
+    credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=font_45_b,fill="white")
+    credit.create_text(650,30,anchor="nw",text="制作した感想",font=font_45_b,fill="white")
+    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=font_45_b,fill="white",width=800,)
+    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=font_45_b,fill="white",width=800)
     if x==1:#easymode_lose
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=my_font,width=500)
+        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("easy_mode.csv","r") as rank:
+        with open("db/easy.csv","r") as rank:
             dict=list(csv.DictReader(rank))
             sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
             for x in sort_dict:
                 users_rank=len(sort_dict)-rank_int
                 ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
                 rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=my_font)
+        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=my_font)
+        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=font_30)
         message_label_2.place(relx=0.05,rely=0.45,relheight=0.07,relwidth=0.9)
     if x==2:#normal
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=my_font,width=500)
+        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("normal_mode.csv","r") as rank:
+        with open("db/normal.csv","r") as rank:
             dict=list(csv.DictReader(rank))
             sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
             for x in sort_dict:
                 users_rank=len(sort_dict)-rank_int
                 ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
                 rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=my_font)
+        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=my_font)
+        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=font_30)
         message_label_2.place(relx=0.05,rely=0.45,relheight=0.07,relwidth=0.9)
     if x==3:#hard
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=my_font,width=500)
+        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("hard_mode.csv","r") as rank:
+        with open("db/hard.csv","r") as rank:
             dict=list(csv.DictReader(rank))
             sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
             for x in sort_dict:
                 users_rank=len(sort_dict)-rank_int
                 ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
                 rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=my_font)
+        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=my_font)
+        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=font_30)
         message_label_2.place(relx=0.05,rely=0.45,relheight=0.07,relwidth=0.9)
 
 #タイトル
 canvas_title=tk.Canvas(frame_form,bg="black",width=800,height=250,highlightthickness=0)
 canvas_title.place(relx=0.23,rely=0.1)
 
-title_img=Image.open("dice_03.png")
+title_img=Image.open("asset/img/dice_logo.png")
 title_img=title_img.resize((150,150),Image.LANCZOS)
 title_photo=ImageTk.PhotoImage(title_img)
 
 canvas_title.create_image(0,75,image=title_photo,anchor="nw")
-canvas_title.create_text(180,85,text="チンチロRPG",fill="white",font=("k8x12",120,"bold"),width=500,anchor="nw")
+canvas_title.create_text(180,85,text="チンチロRPG",fill="white",font=font.Font(family='k8x12' , size= 120 , weight="bold"),width=500,anchor="nw")
 canvas_title.create_image(650,75,image=title_photo,anchor="nw")
 #entry
 canvas_name_entry=tk.Canvas(frame_form,bg="black",width=500,height=100,highlightthickness=0)
@@ -1152,7 +1155,7 @@ photo_for_name_entry=ImageTk.PhotoImage(image_for_name_entry)
 canvas_name_entry.place(relx=0.1,rely=0.5)
 #text&img
 canvas_name_entry.create_image(0,0,image=photo_for_name_entry,anchor="nw")
-name_text=canvas_name_entry.create_text(130,25,width=300,font=("k8x12",45,"bold"),text="名前を入力してね",fill="white",anchor="nw")
+name_text=canvas_name_entry.create_text(130,25,width=300,font=font_50_b,text="名前を入力してね",fill="white",anchor="nw")
 canvas_name_entry.create_image(400,0,image=photo_for_name_entry,anchor="nw")
 
 name_entry=ctk.CTkEntry(frame_form,placeholder_text="ざえもん(4文字まで)",border_width=2,corner_radius=10,border_color="grey",width=300,height=75)
@@ -1169,12 +1172,12 @@ canvas_level.place(relx=0.6,rely=0.5)
 
 canvas_level.create_image(0,0,image=photo_for_name_entry,anchor="nw")
 
-canvas_level.create_text(110,25,width=300,font=("k8x12",45,"bold"),text="難易度を選択してね",anchor="nw",fill="white")
+canvas_level.create_text(110,25,width=300,font=font_50_b,text="難易度を選択してね",anchor="nw",fill="white")
 
 canvas_level.create_image(400,0,image=photo_for_name_entry,anchor="nw")
 easy_button=ctk.CTkButton(
     frame_form,
-    font=my_font,
+    font=font_30,
     text="easy",
     fg_color="black",
     text_color="white",
@@ -1184,7 +1187,7 @@ easy_button=ctk.CTkButton(
 
 normal_button=ctk.CTkButton(
     frame_form,
-    font=my_font,
+    font=font_30,
     text="normal",
     fg_color="black",
     text_color="white",
@@ -1194,7 +1197,7 @@ normal_button=ctk.CTkButton(
 
 hard_button=ctk.CTkButton(
     frame_form,
-    font=my_font,
+    font=font_30,
     text="hard",
     fg_color="black",
     text_color="white",
@@ -1211,15 +1214,14 @@ label_dice=ctk.CTkLabel(
     frame_log,
     text="出目",
     fg_color="black",
-    font=my_font
+    font=font_30
 )
 
-for_log_font=("k8x12",45)
 label_enemy_log=ctk.CTkTextbox(
     frame_log,
     text_color="white",
     fg_color="black",
-    font=for_log_font,
+    font=font_45_b,
     border_width=2,
     border_color="white",
     corner_radius=10
@@ -1257,7 +1259,7 @@ button_dice=ctk.CTkButton(
     text="ダイスをふる",
     fg_color="black",
     text_color="white",
-    font=my_font
+    font=font_30
 )
 
 button_attack=ctk.CTkButton(
@@ -1265,7 +1267,7 @@ button_attack=ctk.CTkButton(
     text="攻撃する",
     fg_color="black",
     text_color="white",
-    font=my_font,
+    font=font_30,
     command=lambda:attack()
 )
 
@@ -1274,7 +1276,7 @@ button_special=ctk.CTkButton(
     text="魔法を使う",
     fg_color="black",
     text_color="white",
-    font=my_font,
+    font=font_30,
     command=command_raise
 )
 
@@ -1283,7 +1285,7 @@ button_special_heal=ctk.CTkButton(
     text="回復する:消費mp 15",
     fg_color="black",
     text_color="white",
-    font=my_font,
+    font=font_30,
     command=lambda:special_heal()
 )
 
@@ -1292,7 +1294,7 @@ button_special_up=ctk.CTkButton(
     text="攻撃力up:消費mp 20",
     fg_color="black",
     text_color="white",
-    font=my_font,
+    font=font_30,
     command=special_powerup
 )
 
@@ -1301,17 +1303,16 @@ button_special_back=ctk.CTkButton(
     text="戻る",
     fg_color="black",
     text_color="white",
-    font=my_font,
+    font=font_30,
     command=command_raise_back
 )
 
-#ステータス画面
-status_font=("k8x12",50,"bold")
+
 label_hp=ctk.CTkLabel(
     frame_player_status,
     text="HP:",
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=200
 )
 
@@ -1320,7 +1321,7 @@ label_hp_status=ctk.CTkLabel(
     frame_player_status,
     textvariable=hp_status,
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=60
 )
 
@@ -1328,7 +1329,7 @@ label_mp=ctk.CTkLabel(
     frame_player_status,
     text="MP:",
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=200
 )
 
@@ -1337,7 +1338,7 @@ label_mp_status=ctk.CTkLabel(
     frame_player_status,
     textvariable=mp_status,
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=60
 )
 
@@ -1345,7 +1346,7 @@ label_hp_enemy=ctk.CTkLabel(
     frame_enemy_status,
     text="残りHP:",
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=200
 )
 
@@ -1354,7 +1355,7 @@ hp_status_enemy=tk.IntVar(value=random.randint(200,250))
 label_hp_status_enemy=ctk.CTkLabel(
     frame_enemy_status,
     textvariable=hp_status_enemy,
-    font=status_font,
+    font=font_45_b,
     text_color="white",
     width=60
 )
@@ -1363,7 +1364,7 @@ label_count_dice=ctk.CTkLabel(
     frame_player_status,
     text="残りダイス:",
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=200
 )
 
@@ -1373,14 +1374,14 @@ label_count_dice_status=ctk.CTkLabel(
     frame_player_status,
     textvariable=count_status,
     text_color="white",
-    font=status_font,
+    font=font_45_b,
     width=60
 )
 
 label_count_turn=ctk.CTkLabel(
     frame_cureent,
     text="ターン:",
-    font=status_font,
+    font=font_45_b,
     width=120
 )
 
@@ -1389,7 +1390,7 @@ count_turn_status=tk.IntVar(value=1)
 label_count_turn_status=ctk.CTkLabel(
     frame_cureent,
     textvariable=count_turn_status,
-    font=status_font,
+    font=font_45_b,
     width=30
 )
 
@@ -1397,7 +1398,7 @@ burned_status=ctk.CTkLabel(
     frame_enemy_status,
     width=300,
     text="じょうたい：ふつう",
-    font=status_font,
+    font=font_45_b,
 )
 #プレイヤーコマンド
 button_dice.place(relx=0.1,rely=0.1,relwidth=0.8,relheight=0.25)
