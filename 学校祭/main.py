@@ -40,7 +40,7 @@ dice_font=("k8x12",70)
 
 root.title("チンチロrpg")
 
-root.attributes("-fullscreen",True)
+root.state('zoomed')
 
 frame_player=ctk.CTkFrame(
     root,
