@@ -43,7 +43,7 @@ root.configure(fg_color="black")
 
 root.title("チンチロrpg")
 
-root.state('zoomed')
+root.attributes("-fullscreen",True)
 
 frame_player=ctk.CTkFrame(
     root,
@@ -914,7 +914,7 @@ def attacked_music_normal():
     music=pygame.mixer.Sound("asset/se/attacked_normal_1.wav")
     music.play()
     time.sleep(0.25)
-    music=pygame.mixer.Sound("asset/se/attaced_normal_2.mp3")
+    music=pygame.mixer.Sound("asset/se/attacked_normal_2.mp3")
     music.play()
 
 def attacked_music_high():
@@ -1006,7 +1006,7 @@ def win_form(x:int):
                 if add_data["turn"]==x["turn"]:
                     user_rank=len(sort_dict)-rank_int
                 users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
+                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
                 rank_int+=1
         message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
@@ -1029,7 +1029,7 @@ def win_form(x:int):
                 if add_data["turn"]==x["turn"]:
                     user_rank=len(sort_dict)-rank_int
                 users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
+                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
                 rank_int+=1
         message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
@@ -1052,7 +1052,7 @@ def win_form(x:int):
                 if add_data["turn"]==x["turn"]:
                     user_rank=len(sort_dict)-rank_int
                 users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
+                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
                 rank_int+=1
         message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
@@ -1102,7 +1102,7 @@ def lose_form(x):
             sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
             for x in sort_dict:
                 users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
+                ranking_text.insert("0.0",f"ランキング：{users_rank}位 勇者：{x['名前']} クリアしたターン：{x['turn']}\n")
                 rank_int+=1
         message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
@@ -1116,7 +1116,7 @@ def lose_form(x):
             sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
             for x in sort_dict:
                 users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
+                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
                 rank_int+=1
         message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
@@ -1130,7 +1130,7 @@ def lose_form(x):
             sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
             for x in sort_dict:
                 users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x["名前"]}　クリアしたターン：{x["turn"]}\n")
+                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
                 rank_int+=1
         message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
         message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
@@ -1155,11 +1155,11 @@ photo_for_name_entry=ImageTk.PhotoImage(image_for_name_entry)
 canvas_name_entry.place(relx=0.1,rely=0.5)
 #text&img
 canvas_name_entry.create_image(0,0,image=photo_for_name_entry,anchor="nw")
-name_text=canvas_name_entry.create_text(130,25,width=300,font=font_50_b,text="名前を入力してね",fill="white",anchor="nw")
+name_text=canvas_name_entry.create_text(130,25,width=300,font=font_45_b,text="名前を入力してね",fill="white",anchor="nw")
 canvas_name_entry.create_image(400,0,image=photo_for_name_entry,anchor="nw")
 
 name_entry=ctk.CTkEntry(frame_form,placeholder_text="ざえもん(4文字まで)",border_width=2,corner_radius=10,border_color="grey",width=300,height=75)
-name_entry.place(relx=0.155,rely=0.68)
+name_entry.place(relx=0.155,rely=0.71)
 
 #仕切り
 canvas_partition=tk.Canvas(frame_form,width=10,height=300,highlightthickness=0)
@@ -1172,7 +1172,7 @@ canvas_level.place(relx=0.6,rely=0.5)
 
 canvas_level.create_image(0,0,image=photo_for_name_entry,anchor="nw")
 
-canvas_level.create_text(110,25,width=300,font=font_50_b,text="難易度を選択してね",anchor="nw",fill="white")
+canvas_level.create_text(110,25,width=330,font=font_45_b,text="難易度を選択してね",anchor="nw",fill="white")
 
 canvas_level.create_image(400,0,image=photo_for_name_entry,anchor="nw")
 easy_button=ctk.CTkButton(
