@@ -1,6 +1,5 @@
 # tintiro_rpg
 tkinterを使ったチンチロ✖️rpgを組み合わせたアプリ。<br>
-ファイル自体は半年くらい前に作成したものです<br>
 このゲームはチンチロの役に応じてプレイヤーの攻撃を与えれるダメージが変動する運が試されるrpgとなっています<br>
 ただし、一度振った出目から再び振ってしまうと前回の役は消えてしまうので、より良い出目を狙って賭けに出るか欲張らずにある程度の役で攻撃するかの選択の要素があります。<br>
 ## 環境
@@ -20,9 +19,12 @@ python main.py
 自身の環境にpythonとtcl-tkがインストールされている必要があります<br>
 また、<a href="https://littlelimit.net/k8x12.htm">こちら</a>のフォント(k8×12)をご使用のpcにインストールされている必要があります<br>
 ## デモ
-
-[!['デモ動画']('https://img.youtube.com/vi/dVsMqBcDQUg/0.jpg')]('https://youtu.be/dVsMqBcDQUg')
-
+### プレイ動画はこちら
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=dVsMqBcDQUg">
+    <img src="https://img.youtube.com/vi/dVsMqBcDQUg/0.jpg" width="800" alt="プレイ動画">
+  </a>
+</p>
 
 ### 難易度選択
 <img src="readme-images/home.png"></img>
