@@ -1092,8 +1092,8 @@ def lose_form(x):
     credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=font_45_b,fill="white")
     credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=font_45_b,fill="white")
     credit.create_text(650,30,anchor="nw",text="制作した感想",font=font_45_b,fill="white")
-    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=font_45_b,fill="white",width=800,)
-    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=font_45_b,fill="white",width=800)
+    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=font_30,fill="white",width=800,)
+    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=font_30,fill="white",width=500)
     if x==1:#easymode_lose
         ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
         ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
