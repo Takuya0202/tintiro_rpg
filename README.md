@@ -18,14 +18,14 @@ python main.py
 ```
 自身の環境にpythonとtcl-tkがインストールされている必要があります<br>
 また、<a href="https://littlelimit.net/k8x12.htm">こちら</a>のフォント(k8×12)をご使用のpcにインストールされている必要があります<br>
-## デモ
-### プレイ動画はこちら
+## プレイ動画
 <p align="center">
   <a href="https://www.youtube.com/watch?v=dVsMqBcDQUg">
     <img src="https://img.youtube.com/vi/dVsMqBcDQUg/0.jpg" width="800" alt="プレイ動画">
   </a>
 </p>
 
+## イメージ
 ### 難易度選択
 <img src="readme-images/home.png"></img>
 
