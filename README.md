@@ -47,7 +47,7 @@ python main.py
 
 ## developer
 - <a href="https://github.com/Takuya0202">Takuya0202 (プログラミング)</a>
-- <a href="">(ドット絵デザイン)</a>
+- <a href="https://github.com/yuge0915">yuge0915(ドット絵デザイン)</a>
 
 ## 開発感想
 このアプリケーションは、2024年9月頃から開発を始めました。当時の私は、Pythonのクラス構文やデータベースの知識がなく、唯一扱えるGUIツールとして `tkinter` を用いて制作を行いました。そのため、コードの可読性や技術的な完成度はまだ未熟な部分があります。<br>
