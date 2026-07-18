@@ -1,4 +1,9 @@
 import random
+import os
+import sys
+import ctypes
+import ctypes.util
+from pathlib import Path
 import tkinter as tk
 import customtkinter as ctk
 from PIL import Image,ImageTk
@@ -6,6 +11,59 @@ import time
 from tkinter import messagebox,font
 import pygame
 import csv
+
+
+# スクリプトの場所を基準にする（どのディレクトリから起動してもアセット/CSVを読めるように）
+BASE_DIR = Path(__file__).resolve().parent
+os.chdir(BASE_DIR)
+
+
+def register_font(path):
+    """同梱の .ttf をこのプロセスに登録し、OSへ手動インストールしなくても
+    Tk からファミリ名で使えるようにする（macOS / CoreText）。成功で True。"""
+    try:
+        ct_path = ctypes.util.find_library("CoreText")
+        cf_path = ctypes.util.find_library("CoreFoundation")
+        if not ct_path or not cf_path:
+            return False
+        ct = ctypes.cdll.LoadLibrary(ct_path)
+        cf = ctypes.cdll.LoadLibrary(cf_path)
+        cf.CFStringCreateWithCString.restype = ctypes.c_void_p
+        cf.CFStringCreateWithCString.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+        cfstr = cf.CFStringCreateWithCString(None, str(path).encode("utf-8"), 0x08000100)  # UTF-8
+        cf.CFURLCreateWithFileSystemPath.restype = ctypes.c_void_p
+        cf.CFURLCreateWithFileSystemPath.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_long, ctypes.c_bool]
+        url = cf.CFURLCreateWithFileSystemPath(None, cfstr, 0, False)  # POSIX パス
+        ct.CTFontManagerRegisterFontsForURL.restype = ctypes.c_bool
+        ct.CTFontManagerRegisterFontsForURL.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+        ok = ct.CTFontManagerRegisterFontsForURL(url, 1, None)  # kCTFontManagerScopeProcess
+        cf.CFRelease.argtypes = [ctypes.c_void_p]
+        if url:
+            cf.CFRelease(url)
+        if cfstr:
+            cf.CFRelease(cfstr)
+        return bool(ok)
+    except Exception:
+        return False
+
+
+# 実行環境チェック: CustomTkinter は Tk 8.6 以上が必要（Tk 8.5 では表示が崩れる）
+if tk.TkVersion < 8.6:
+    _msg = (
+        f"このゲームには Tk 8.6 以上が必要です（現在: Tk {tk.TkVersion}）。\n"
+        "`brew install python-tk@3.12` で導入した Python 3.12 で実行してください。\n"
+        "詳しくは README のセットアップ手順を参照してください。"
+    )
+    print(_msg, file=sys.stderr)
+    try:
+        messagebox.showerror("環境エラー", _msg)
+    except Exception:
+        pass
+    sys.exit(1)
+
+
+# ドット風フォント k8x12 を同梱ファイルから読み込む（OSへのインストール不要）
+register_font("asset/font/k8x12.ttf")
 
 
 pygame.mixer.init()
@@ -34,10 +92,14 @@ ctk.set_default_color_theme("blue")
 root=ctk.CTk()
 
 #font設定
-font_30 = ('k8x12' ,30)
-font_70 = ('k8x12' , 70)
-font_45_b = ('k8x12',45,'bold')
-font_50_b= ('k8x12' ,50 ,"bold")
+# 同梱フォントの読み込みに失敗しても落ちないよう、無ければ等幅フォントにフォールバック
+FONT_FAMILY = "k8x12" if "k8x12" in font.families() else "Courier"
+if FONT_FAMILY != "k8x12":
+    print("警告: フォント k8x12 を読み込めませんでした。代替フォントで表示します。", file=sys.stderr)
+font_30 = (FONT_FAMILY ,30)
+font_70 = (FONT_FAMILY , 70)
+font_45_b = (FONT_FAMILY,45,'bold')
+font_50_b= (FONT_FAMILY ,50 ,"bold")
 
 root.configure(fg_color="black")
 
@@ -1146,7 +1208,7 @@ title_img=title_img.resize((150,150),Image.LANCZOS)
 title_photo=ImageTk.PhotoImage(title_img)
 
 canvas_title.create_image(0,75,image=title_photo,anchor="nw")
-canvas_title.create_text(180,85,text="チンチロRPG",fill="white",font=font.Font(family='k8x12' , size= 120 , weight="bold"),width=500,anchor="nw")
+canvas_title.create_text(180,85,text="チンチロRPG",fill="white",font=font.Font(family=FONT_FAMILY , size= 120 , weight="bold"),width=500,anchor="nw")
 canvas_title.create_image(650,75,image=title_photo,anchor="nw")
 #entry
 canvas_name_entry=tk.Canvas(frame_form,bg="black",width=500,height=100,highlightthickness=0)
