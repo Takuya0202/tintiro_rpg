@@ -9,8 +9,22 @@ import customtkinter as ctk
 from PIL import Image,ImageTk
 import time
 from tkinter import messagebox,font
-import pygame
-import csv
+import ranking
+from difficulties import EASY, NORMAL, HARD
+from audio import (
+    attack_music_normal,
+    attack_music_high,
+    attacked_music_normal,
+    heal_music,
+    powerup_music,
+    burn,
+    win,
+    lose,
+    miss,
+    enemy_masic,
+    stop_bgm,
+    play_bgm,
+)
 
 
 # スクリプトの場所を基準にする（どのディレクトリから起動してもアセット/CSVを読めるように）
@@ -51,7 +65,7 @@ def register_font(path):
 if tk.TkVersion < 8.6:
     _msg = (
         f"このゲームには Tk 8.6 以上が必要です（現在: Tk {tk.TkVersion}）。\n"
-        "`brew install python-tk@3.12` で導入した Python 3.12 で実行してください。\n"
+        "`uv run main.py` で起動してください（uv 同梱の Python には Tk 9.0 が入っています）。\n"
         "詳しくは README のセットアップ手順を参照してください。"
     )
     print(_msg, file=sys.stderr)
@@ -66,23 +80,13 @@ if tk.TkVersion < 8.6:
 register_font("asset/font/k8x12.ttf")
 
 
-pygame.mixer.init()
-
-
 store_list=[]
 
 power_up=[]
 
 burned_list=[]
 
-dice_dict={
-            1:ctk.CTkImage(light_image=Image.open("asset/img/dice1.png"),dark_image=Image.open("asset/img/dice1.png"),size=(75,75)),
-            2:ctk.CTkImage(light_image=Image.open("asset/img/dice2.png"),dark_image=Image.open("asset/img/dice2.png"),size=(75,75)),
-            3:ctk.CTkImage(light_image=Image.open("asset/img/dice3.png"),dark_image=Image.open("asset/img/dice3.png"),size=(75,75)),
-            4:ctk.CTkImage(light_image=Image.open("asset/img/dice4.png"),dark_image=Image.open("asset/img/dice4.png"),size=(75,75)),
-            5:ctk.CTkImage(light_image=Image.open("asset/img/dice5.png"),dark_image=Image.open("asset/img/dice5.png"),size=(75,75)),
-            6:ctk.CTkImage(light_image=Image.open("asset/img/dice6.png"),dark_image=Image.open("asset/img/dice6.png"),size=(75,75))
-        }
+current = None  # 選択中の難易度（Difficulty）。難易度選択で設定。
 
 
 ctk.set_appearance_mode("dark")
@@ -91,15 +95,36 @@ ctk.set_default_color_theme("blue")
 
 root=ctk.CTk()
 
+
+# 画面解像度に応じたスケール（基準: MacBook Pro 14" = 1512x982）。
+# 基準機では 1.0 になり見た目は変わらず、他解像度では相似にスケールする。
+_BASE_W, _BASE_H = 1512, 982
+SCALE = min(root.winfo_screenwidth() / _BASE_W, root.winfo_screenheight() / _BASE_H)
+
+
+def S(px):
+    return int(round(px * SCALE))
+
+
+# サイコロ画像（サイズに S() を使うため SCALE / S 定義後に読み込む）
+dice_dict={
+            1:ctk.CTkImage(light_image=Image.open("asset/img/dice1.png"),dark_image=Image.open("asset/img/dice1.png"),size=(S(75), S(75))),
+            2:ctk.CTkImage(light_image=Image.open("asset/img/dice2.png"),dark_image=Image.open("asset/img/dice2.png"),size=(S(75), S(75))),
+            3:ctk.CTkImage(light_image=Image.open("asset/img/dice3.png"),dark_image=Image.open("asset/img/dice3.png"),size=(S(75), S(75))),
+            4:ctk.CTkImage(light_image=Image.open("asset/img/dice4.png"),dark_image=Image.open("asset/img/dice4.png"),size=(S(75), S(75))),
+            5:ctk.CTkImage(light_image=Image.open("asset/img/dice5.png"),dark_image=Image.open("asset/img/dice5.png"),size=(S(75), S(75))),
+            6:ctk.CTkImage(light_image=Image.open("asset/img/dice6.png"),dark_image=Image.open("asset/img/dice6.png"),size=(S(75), S(75)))
+        }
+
 #font設定
 # 同梱フォントの読み込みに失敗しても落ちないよう、無ければ等幅フォントにフォールバック
 FONT_FAMILY = "k8x12" if "k8x12" in font.families() else "Courier"
 if FONT_FAMILY != "k8x12":
     print("警告: フォント k8x12 を読み込めませんでした。代替フォントで表示します。", file=sys.stderr)
-font_30 = (FONT_FAMILY ,30)
-font_70 = (FONT_FAMILY , 70)
-font_45_b = (FONT_FAMILY,45,'bold')
-font_50_b= (FONT_FAMILY ,50 ,"bold")
+font_30 = (FONT_FAMILY, S(30))
+font_70 = (FONT_FAMILY, S(70))
+font_45_b = (FONT_FAMILY, S(45), 'bold')
+font_50_b = (FONT_FAMILY, S(50), "bold")
 
 root.configure(fg_color="black")
 
@@ -110,22 +135,10 @@ root.attributes("-fullscreen",True)
 frame_player=ctk.CTkFrame(
     root,
     fg_color="black",
-    width=300,
-    height=400
+    border_width=S(3),
+    border_color="white"
 )
-
-frame_player.place(relx=0.05,rely=0.55)
-frame_player.propagate(False)
-
-frame_plyaer_border_left=tk.Canvas(frame_player,width=10,height=380,bg="white",highlightthickness=0)
-frame_plyaer_border_right=tk.Canvas(frame_player,width=10,height=380,bg="white",highlightthickness=0)
-frame_plyaer_border_top=tk.Canvas(frame_player,width=280,height=10,bg="white",highlightthickness=0)
-frame_plyaer_border_bottom=tk.Canvas(frame_player,width=280,height=10,bg="white",highlightthickness=0)
-
-frame_plyaer_border_left.place(x=0,y=10,anchor="nw")
-frame_plyaer_border_right.place(x=290,y=10,anchor="nw")
-frame_plyaer_border_top.place(x=10,y=0,anchor="nw")
-frame_plyaer_border_bottom.place(x=10,y=390,anchor="nw")
+frame_player.place(relx=0.05,rely=0.55,relwidth=0.20,relheight=0.40)
 
 frame_log=tk.Frame(
     root,
@@ -142,37 +155,17 @@ frame_enemy.propagate(False)
 frame_player_status=ctk.CTkFrame(
     root,
     fg_color="black",
-    width=300,
-    height=300
+    border_width=S(3),
+    border_color="white"
 )
-frame_player_status.place(relx=0.05,rely=0.05,)
-
-frame_player_status_border_top=tk.Canvas(frame_player_status,bg="white",width=280,height=10,highlightthickness=0)
-frame_player_status_border_left=tk.Canvas(frame_player_status,bg="white",width=10,height=280,highlightthickness=0)
-frame_player_status_border_right=tk.Canvas(frame_player_status,bg="white",width=10,height=280,highlightthickness=0)
-frame_player_status_border_bottom=tk.Canvas(frame_player_status,bg="white",width=280,height=10,highlightthickness=0)
-
-frame_player_status_border_top.place(x=10,y=0,anchor="nw")
-frame_player_status_border_right.place(x=290,y=10,anchor="nw")
-frame_player_status_border_left.place(x=0,y=10,anchor="nw")
-frame_player_status_border_bottom.place(x=10,y=290,anchor="nw")
+frame_player_status.place(relx=0.05,rely=0.05,relwidth=0.20,relheight=0.30)
 
 frame_player_command=ctk.CTkFrame(
     root,
     fg_color="black",
-    width=300,
-    height=400
+    border_width=S(3),
+    border_color="white"
 )
-
-frame_plyaer_specialborder_left=tk.Canvas(frame_player_command,width=10,height=380,bg="white",highlightthickness=0)
-frame_plyaer_special_border_right=tk.Canvas(frame_player_command,width=10,height=380,bg="white",highlightthickness=0)
-frame_plyaer_special_border_top=tk.Canvas(frame_player_command,width=280,height=10,bg="white",highlightthickness=0)
-frame_plyaer_special_border_bottom=tk.Canvas(frame_player_command,width=280,height=10,bg="white",highlightthickness=0)
-
-frame_plyaer_specialborder_left.place(x=0,y=10,anchor="nw")
-frame_plyaer_special_border_right.place(x=290,y=10,anchor="nw")
-frame_plyaer_special_border_top.place(x=10,y=0,anchor="nw")
-frame_plyaer_special_border_bottom.place(x=10,y=390,anchor="nw")
 
 frame_form=tk.Frame(
     root,
@@ -184,732 +177,322 @@ frame_form.propagate(False)
 frame_cureent=ctk.CTkFrame(
     root,
     fg_color="black",
-    width=350,
-    height=200
+    border_width=S(3),
+    border_color="white"
 )
+frame_cureent.place(relx=0.75,rely=0.05,relwidth=0.23,relheight=0.20)
 
-frame_cureent.place(relx=0.75,rely=0.05,)
-frame_cureent.propagate(False)
-
-frame_cureent_border_top=tk.Canvas(frame_cureent,width=330,height=10,highlightthickness=0,bg="white")
-frame_cureent_border_bottom=tk.Canvas(frame_cureent,width=330,height=10,highlightthickness=0,bg="white")
-frame_cureent_border_right=tk.Canvas(frame_cureent,width=10,height=180,highlightthickness=0,bg="white")
-frame_cureent_border_left=tk.Canvas(frame_cureent,width=10,height=180,highlightthickness=0,bg="white")
-
-frame_cureent_border_top.place(x=10,y=0,anchor="nw")
-frame_cureent_border_bottom.place(x=10,y=190,anchor="nw")
-frame_cureent_border_left.place(x=0,y=10,anchor="nw")
-frame_cureent_border_right.place(x=340,y=10,anchor="nw")
-
-frame_enemy_status=tk.Frame(
+frame_enemy_status=ctk.CTkFrame(
     root,
-    bg="black",
-    width=350,
-    height=200
+    fg_color="black",
+    border_width=S(3),
+    border_color="white"
 )
-frame_enemy_status.place(relx=0.75,rely=0.35,)
-frame_enemy_status.propagate(False)
+frame_enemy_status.place(relx=0.75,rely=0.35,relwidth=0.23,relheight=0.20)
 
 
+def start_battle(diff):
+    """難易度選択時のエントリ。名前を検証し、戦闘画面へ遷移してセットアップする。"""
+    global current
+    name = name_entry.get()
+    if name == "":
+        name_prompt.configure(text="名前が入力されてないよ")
+        return
+    if len(name) > 5:
+        name_prompt.configure(text="名前が長すぎます")
+        return
+    current = diff
+    for widget in frame_form.winfo_children():
+        widget.place_forget()
+    frame_form.lower()
+    frame_enemy.tkraise()
+    frame_log.tkraise()
+    frame_player.tkraise()
+    frame_player_status.tkraise()
+    frame_cureent.tkraise()
+    frame_enemy_status.tkraise()
+    easy_button.place_forget()
+    normal_button.place_forget()
+    hard_button.place_forget()
+    name_entry.place_forget()
+    label_name = ctk.CTkLabel(frame_player_status, text=f"勇者：{name}", font=font_50_b)
+    label_name.place(relx=0.03, rely=0.04, anchor="nw")
+    play_bgm(diff.bgm)
+    setup_battle(diff)
 
 
-def Base(x):#難易度分岐　基礎
-    def stop_music():
-        pygame.mixer.music.stop()
-
-    
-    def form_raise():
-        name=name_entry.get()
-        if name=="":
-            canvas_name_entry.itemconfig(name_text,text="名前が入力されてないよ",font=font_30)
-            return
-        if len(name)>5:
-            canvas_name_entry.itemconfig(name_text,text="名前が長すぎます")
-            return
-        else:
-            for widget in frame_form.winfo_children():
-                widget.place_forget()
-            frame_form.lower()
-            frame_enemy.tkraise()
-            frame_log.tkraise()
-            frame_player.tkraise()
-            frame_player_status.tkraise()
-            frame_cureent.tkraise()
-            frame_enemy_status.tkraise()
-            easy_button.place_forget()
-            normal_button.place_forget()
-            hard_button.place_forget()
-            name_entry.place_forget()
-            label_name=ctk.CTkLabel(
-                frame_player_status,
-                text=f"勇者：{name}",
-                font=font_50_b,
-                width=260
-            )
-            label_name.place(x=10,y=25,anchor="nw")
-            #bgm
-            if x==1:
-                def base_bgm():
-                    pygame.mixer.music.load("asset/se/easy/bgm.mp3")
-                    pygame.mixer.music.set_volume(0.3)
-                    pygame.mixer.music.play(-1)
-                base_bgm()
-            if x==2:
-                def base_bgm():
-                    pygame.mixer.music.load("asset/se/normal/bgm.wav")
-                    pygame.mixer.music.set_volume(0.3)
-                    pygame.mixer.music.play(-1)
-                base_bgm()
-            if x==3:
-                def base_bgm():
-                    pygame.mixer.music.load("asset/se/hard/bgm.mp3")
-                    pygame.mixer.music.set_volume(0.3)
-                    pygame.mixer.music.play(-1)
-        base_bgm()
-    form_raise()
-
-    if x==1:
-        def easy_mode():
-            count_status.set(5)
-            hp_status.set(300)
-            image_path="asset/img/easy/char.png"
-            image=Image.open(image_path)
-            image_resize=image.resize((680,567),Image.LANCZOS)
-            ctk_image=ctk.CTkImage(light_image=image_resize,dark_image=image_resize,size=(680,567))
-            label=ctk.CTkLabel(
-                frame_enemy,
-                text="",
-                bg_color="black",
-                image=ctk_image
-            )
-            label.place(relx=0,rely=0,relwidth=1,relheight=1)
-        easy_mode()
+def setup_battle(diff):
+    """難易度データに従って自分/敵のステータス・敵画像・難易度ラベルを用意する。"""
+    count_status.set(diff.dice_per_turn)
+    hp_status.set(diff.player_hp)
+    if diff.enemy_hp is not None:
+        hp_status_enemy.set(diff.enemy_hp())
+    image = Image.open(diff.char_image).resize((S(680), S(567)), Image.LANCZOS)
+    ctk_image = ctk.CTkImage(light_image=image, dark_image=image, size=(S(680), S(567)))
+    enemy_label = ctk.CTkLabel(frame_enemy, text="", bg_color="black", image=ctk_image)
+    enemy_label.place(relx=0, rely=0, relwidth=1, relheight=1)
+    level_kwargs = {"text": diff.level_text, "font": font_50_b}
+    if diff.level_text_color is not None:
+        level_kwargs["text_color"] = diff.level_text_color
+    level_label = ctk.CTkLabel(frame_cureent, **level_kwargs)
+    level_label.place(relx=0.08, rely=0.15, anchor="nw")
 
 
-        def shake_dice():#easy
-            count=count_dice()
-            if count>=0:
-                global store_list
-                value=animation_dice()
-                a =value[0]
-                b =value[1]
-                c =value[2]
-
-                dice_sum=[a,b,c]
-
-                if a==b==c==1:
-                    label_dice.configure(text=f"結果：ピンゾロ")
-                    return store_list.append(random.randint(200,400))
-                elif a==b==c!=1:
-                    label_dice.configure(text=f"結果：ゾロ目")
-                    return store_list.append(random.randint(120,160)-a**2)
-                elif (a != b and b != c and a != c) and sum(dice_sum)==15:
-                    label_dice.configure(text=f"結果：しごろ")
-                    return store_list.append(random.randint(70,100))
-                elif a==b!=c:
-                    label_dice.configure(text=f"結果：{c}")
-                    return store_list.append(c**2+10)
-                elif b==c!=a:
-                    label_dice.configure(text=f"結果：{a}")
-                    return store_list.append(a**2+10)
-                elif c==a!=b:
-                    label_dice.configure(text=f"結果：{b}")
-                    return store_list.append(b**2+10)
-                elif a!=b!=c and sum(dice_sum)==6:
-                    label_dice.configure(text=f"結果：ひふみ")
-                    return store_list.append(0)
-                else:
-                    label_dice.configure(text=f"結果：目無し")
-                    return store_list.append(5)
-        
-
-
-        def upgrade_turn():#easy
-            #勝利判定(敵の行動後)
-            player=hp_status.get()
-            enemy=hp_status_enemy.get()
-            turn=count_turn_status.get()
-            mp=mp_status.get()
-            if burned_list:
-                burn=random.randint(5,15)
-                player-=burn
-                hp_status.set(player)
-                label_enemy_log.insert("0.0",f"火傷を負っている {burn}のダメージを負った\n")
-                burned_list.pop(-1)
-                status()
-            if player<=0:
-                messagebox.showinfo("","残念！敵の勝利")
-                lose()
-                lose_form(1)
-            elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者の勝利 {turn}ターン")
-                win()
-                win_form(1)
-            #ターン経過
-            turn=count_turn_status.get()
-            turn+=1
-            count_turn_status.set(turn)
-            number=count_status.get()
-            number=5
-            count_status.set(number)
-            store_list.clear()
-            add_mp=random.randint(5,8)
-            mp+=add_mp
-            mp_status.set(mp)
-            label_enemy_log.delete("1.0","end")
-            label_enemy_log.insert("0.0",f"MPが{add_mp}回復した\n")
-            label_animation_1.configure(image=dice_dict[1])
-            label_animation_2.configure(image=dice_dict[1])
-            label_animation_3.configure(image=dice_dict[1])
-            label_dice.configure(text="出目")
-
-        def enemy_attack():#easy
-            paturn=random.randint(1,6)
-            list=[]
-            hp=hp_status.get()
-            if paturn<=3:
-                damage_1=random.randint(10,20)
-                enemy_log=f"スライムの攻撃。{damage_1}のダメージを喰らった\n"
-                attacked_music_normal()
-                label_enemy_log.delete("1.0","end")
-                label_enemy_log.insert("0.0",enemy_log)
-                hp-=damage_1
-            else:
-                label_enemy_log.delete("1.0","end")
-                label_enemy_log.insert("0.0","スライムの連続攻撃！\n")
-                time.sleep(0.7)
-                for _ in range(3):
-                    damage_2=random.randint(5,15)
-                    label_enemy_log.insert("0.0",f"{damage_2}のダメージを喰らった\n")
-                    attacked_music_normal()
-                    root.update()
-                    time.sleep(1.0)
-                    list.append(damage_2)
-                hp-=sum(list)
-            hp_status.set(hp)
-            root.after(2000,upgrade_turn)
-
-        
-        def level():
-            level=ctk.CTkLabel(
-                frame_cureent,
-                    text="難易度：かんたん",
-                    font=font_50_b,
-                    width=150
-            )
-            level.place(x=30,y=30,anchor="nw")
-        level()
-
-        def special_heal():
-            mp=mp_status.get()
-            hp=hp_status.get()
-            if mp>=15:
-                heal_music()
-                mp-=15
-                heal=random.randint(50,120)
-                if hp+heal<=200:
-                    hp+=heal
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"HPが{heal}回復した\n")
-                else:
-                    hp=300
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"HPが満タンになった\n")
-                hp_status.set(hp)
-                mp_status.set(mp)
-                root.after(2000,enemy_attack)
-
-        def attack():#easy
-            global store_list
-            name=name_entry.get()
-            turn=count_turn_status.get()
-            try:
-                if len(power_up)>=1:
-                    power_up.pop(-1)
-                    damage=store_list[-1]*2
-                    if damage==0:
-                        miss()
-                        label_enemy_log.delete("1.0","end")
-                        label_enemy_log.insert("0.0",text="攻撃が当たらなかった！")
-                    elif damage<=50:
-                        attack_music_normal()
-                    else:
-                        attack_music_high()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"{name}は敵に{damage}ダメージ与えた！")
-                    current_hp=hp_status_enemy.get()
-                    update_hp=current_hp-damage
-                    hp_status_enemy.set(value=update_hp)
-                else:
-                    damage=store_list[-1]
-                    if damage==0:
-                        miss()
-                        label_enemy_log.delete("1.0","end")
-                        label_enemy_log.insert("0.0",text="攻撃が当たらなかった！")
-                    elif damage<=50:
-                        attack_music_normal()
-                    else:
-                        attack_music_high()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"{name}は敵に{damage}ダメージ与えた！")
-                    current_hp=hp_status_enemy.get()
-                    update_hp=current_hp-damage
-                    hp_status_enemy.set(value=update_hp)
-            except IndexError:
-                messagebox.showerror("","ダイスがセットされてないよ！")
-                return
-            player=hp_status.get()
-            enemy=hp_status_enemy.get()
-            if player<=0:
-                messagebox.showinfo("","残念！敵の勝利")
-                lose()
-                lose_form(1)
-                return
-            elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者{name}の勝利　{turn}ターン")
-                win()
-                win_form(1)
-                return
-            root.after(2000,enemy_attack)
-    elif x==2:
-        def normal_mode():
-            image_path="asset/img/normal/char.png"
-            image=Image.open(image_path)
-            image_resize=image.resize((680,567),Image.LANCZOS)
-            ctk_image=ctk.CTkImage(light_image=image_resize,dark_image=image_resize,size=(680,567))
-            label=ctk.CTkLabel(
-                frame_enemy,
-                text="",
-                bg_color="black",
-                image=ctk_image
-            )
-            label.place(relx=0,rely=0,relwidth=1,relheight=1)
-            hp_status_enemy.set(random.randint(280,350))
-        normal_mode()
-
-        def shake_dice():#normal
-            count=count_dice()
-            if count>=0:
-                global store_list
-                value=animation_dice()
-                a =value[0]
-                b =value[1]
-                c =value[2]
-
-                dice_sum=[a,b,c]
-                
-                if a==b==c==1:
-                    label_dice.configure(text=f"結果：ピンゾロ")
-                    return store_list.append(random.randint(200,400))
-                elif a==b==c!=1:
-                    label_dice.configure(text=f"結果：ゾロ目")
-                    return store_list.append(random.randint(150,200)-a**2)
-                elif (a != b and b != c and a != c) and sum(dice_sum)==15:
-                    label_dice.configure(text=f"結果：しごろ")
-                    return store_list.append(random.randint(70,100))
-                elif a==b!=c:
-                    label_dice.configure(text=f"結果：{c}")
-                    return store_list.append(c**2+10)
-                elif b==c!=a:
-                    label_dice.configure(text=f"結果：{a}")
-                    return store_list.append(a**2+10)
-                elif c==a!=b:
-                    label_dice.configure(text=f"結果：{b}")
-                    return store_list.append(b**2+10)
-                elif a!=b!=c and sum(dice_sum)==6:
-                    label_dice.configure(text=f"結果：ひふみ")
-                    return store_list.append(0)
-                else:
-                    label_dice.configure(text=f"結果：目無し")
-                    return store_list.append(5)
-            return shake_dice
-        
-        def upgrade_turn():#normal
-            #勝利判定
-            player=hp_status.get()
-            enemy=hp_status_enemy.get()
-            turn=count_turn_status.get()
-            mp=mp_status.get()
-            if burned_list:
-                burn=random.randint(5,15)
-                player-=burn
-                hp_status.set(player)
-                label_enemy_log.insert("0.0",f"火傷を負っている　{burn}のダメージを負った\n")
-                burned_list.pop(-1)
-                status()
-            if player<=0:
-                messagebox.showinfo("","残念！敵の勝利")
-                lose()
-                lose_form(2)
-            elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者の勝利　{turn}ターン")
-                win()
-                win_form(2)
-            #ターン経過
-            turn=count_turn_status.get()
-            turn+=1
-            count_turn_status.set(turn)
-            number=count_status.get()
-            number=3
-            count_status.set(number)
-            store_list.clear()
-            add_mp=random.randint(5,8)
-            mp+=add_mp
-            mp_status.set(mp)
-            label_enemy_log.delete("1.0","end")
-            label_enemy_log.insert("0.0",f"MPが{add_mp}回復した\n")
-            label_animation_1.configure(image=dice_dict[1])
-            label_animation_2.configure(image=dice_dict[1])
-            label_animation_3.configure(image=dice_dict[1])
-            label_dice.configure(text="出目")
-
-
-        def enemy_attack():#normal
-            list=[]
-            hp=hp_status.get()
-            a=random.randint(1,2)
-            for _ in range(a):
-                paturn=random.randint(1,6)
-                if paturn<=3:
-                    damage_1=random.randint(20,35)
-                    enemy_log=f"ゴーレム攻撃。{damage_1}のダメージを喰らった\n"
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",enemy_log)
-                    attacked_music_normal()
-                    hp-=damage_1
-                elif paturn==4 or paturn==5:
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0","ゴーレムの連続攻撃！\n")
-                    time.sleep(0.7)
-                    for _ in range(3):
-                        damage_2=random.randint(10,15)#修正
-                        label_enemy_log.insert("0.0",f"{damage_2}のダメージを喰らった\n")
-                        attacked_music_normal()
-                        root.update()
-                        time.sleep(1.0)
-                        list.append(damage_2)
-                    hp-=sum(list)
-                else:
-                    damage_3=random.randint(40,60)
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",f"ゴーレムの呪文攻撃！{damage_3}のダメージを喰らった\n")
-                    enemy_masic()
-                    burned(2)
-                    hp-=damage_3
-                if a==2:
-                    root.update()
-                    time.sleep(2.0) 
-            hp_status.set(hp)
-            root.after(2000,upgrade_turn)
-
-
-        def level():
-            level=ctk.CTkLabel(
-                frame_cureent,
-                    text="難易度：ふつう",
-                    text_color="white",
-                    font=font_50_b,
-                    width=150
-            )
-            level.place(x=30,y=30,anchor="nw")
-        level()
-
-        def special_heal():
-            mp=mp_status.get()
-            hp=hp_status.get()
-            if mp>=15:
-                heal_music()
-                mp-=15
-                heal=random.randint(50,120)
-                if hp+heal<=200:
-                    hp+=heal
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"HPが{heal}回復した\n")
-                else:
-                    hp=200
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"HPが満タンになった\n")
-                hp_status.set(hp)
-                mp_status.set(mp)
-                root.after(2000,enemy_attack)
-                
-        def attack():#normal
-            global store_list
-            name=name_entry.get()
-            turn=count_turn_status.get()
-            try:
-                if len(power_up)>=1:
-                    power_up.pop(-1)
-                    damage=store_list[-1]*2
-                    if damage==0:
-                        miss()
-                        label_enemy_log.delete("1.0","end")
-                        label_enemy_log.insert("0.0",text="攻撃が当たらなかった！")
-                    elif damage<=50:
-                        attack_music_normal()
-                    else:
-                        attack_music_high()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"{name}は敵に{damage}ダメージ与えた！")
-                    current_hp=hp_status_enemy.get()
-                    update_hp=current_hp-damage
-                    hp_status_enemy.set(value=update_hp)
-                else:
-                    damage=store_list[-1]
-                    if damage==0:
-                        miss()
-                        label_enemy_log.delete("1.0","end")
-                        label_enemy_log.insert("0.0",text="攻撃が当たらなかった！")
-                    elif damage<=50:
-                        attack_music_normal()
-                    else:
-                        attack_music_high()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"{name}は敵に{damage}ダメージ与えた！")
-                    current_hp=hp_status_enemy.get()
-                    update_hp=current_hp-damage
-                    hp_status_enemy.set(value=update_hp)
-            except IndexError:
-                messagebox.showerror("","ダイスがセットされてないよ！")
-                return
-            player=hp_status.get()
-            enemy=hp_status_enemy.get()
-            if player<=0:
-                messagebox.showinfo("","残念！敵の勝利")
-                lose()
-                lose_form(2)
-                return
-            elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者{name}の勝利　{turn}ターン")
-                win()
-                win_form(2)
-                return
-            root.after(2000,enemy_attack)
+def shake_dice():
+    """ダイスを振り、チンチロの役に応じたスコアを store_list に積む。"""
+    count = count_dice()
+    if count < 0:
+        return
+    a, b, c = animation_dice()
+    dice_sum = [a, b, c]
+    if a == b == c == 1:
+        label_dice.configure(text="結果：ピンゾロ")
+        store_list.append(random.randint(200, 400))
+    elif a == b == c != 1:
+        label_dice.configure(text="結果：ゾロ目")
+        lo, hi = current.zorome_range
+        store_list.append(random.randint(lo, hi) - a ** 2)
+    elif (a != b and b != c and a != c) and sum(dice_sum) == 15:
+        label_dice.configure(text="結果：しごろ")
+        store_list.append(random.randint(70, 100))
+    elif a == b != c:
+        label_dice.configure(text=f"結果：{c}")
+        store_list.append(c ** 2 + 10)
+    elif b == c != a:
+        label_dice.configure(text=f"結果：{a}")
+        store_list.append(a ** 2 + 10)
+    elif c == a != b:
+        label_dice.configure(text=f"結果：{b}")
+        store_list.append(b ** 2 + 10)
+    elif a != b != c and sum(dice_sum) == 6:
+        label_dice.configure(text="結果：ひふみ")
+        store_list.append(0)
     else:
-        def hard_mode():
-            image_path="asset/img/hard/char.png"
-            image=Image.open(image_path)
-            image_resize=image.resize((680,567),Image.LANCZOS)
-            ctk_image=ctk.CTkImage(light_image=image_resize,dark_image=image_resize,size=(680,567))
-            label=ctk.CTkLabel(
-                frame_enemy,
-                text="",
-                bg_color="black",
-                image=ctk_image
-            )
-            label.place(relx=0,rely=0,relwidth=1,relheight=1)
-            hp_status_enemy.set(500)
-        hard_mode()
-
-        def shake_dice():#normal,hard
-            count=count_dice()
-            if count>=0:
-                global store_list
-                value=animation_dice()
-                a =value[0]
-                b =value[1]
-                c =value[2]
-
-                dice_sum=[a,b,c]
-
-                if a==b==c==1:
-                    label_dice.configure(text=f"結果：ピンゾロ")
-                    return store_list.append(random.randint(200,400))
-                elif a==b==c!=1:
-                    label_dice.configure(text=f"結果：ゾロ目")
-                    return store_list.append(random.randint(150,200)-a**2)
-                elif (a != b and b != c and a != c) and sum(dice_sum)==15:
-                    label_dice.configure(text=f"結果：しごろ")
-                    return store_list.append(random.randint(70,100))
-                elif a==b!=c:
-                    label_dice.configure(text=f"結果：{c}")
-                    return store_list.append(c**2+10)
-                elif b==c!=a:
-                    label_dice.configure(text=f"結果：{a}")
-                    return store_list.append(a**2+10)
-                elif c==a!=b:
-                    label_dice.configure(text=f"結果：{b}")
-                    return store_list.append(b**2+10)
-                elif a!=b!=c and sum(dice_sum)==6:
-                    label_dice.configure(text=f"結果：ひふみ")
-                    return store_list.append(0)
-                else:
-                    label_dice.configure(text=f"結果：目無し")
-                    return store_list.append(5)
-            return shake_dice
-        
-        def upgrade_turn():#hard
-            #勝利判定
-            player=hp_status.get()
-            enemy=hp_status_enemy.get()
-            turn=count_turn_status.get()
-            mp=mp_status.get()
-            label_enemy_log.delete("1.0","end")
-            if burned_list:
-                burn=random.randint(5,15)
-                player-=burn
-                hp_status.set(player)
-                label_enemy_log.insert("0.0",f"火傷を負っている　{burn}のダメージを負った\n")
-                burned_list.pop(-1)
-                status()
-            if player<=0:
-                messagebox.showinfo("","残念！敵の勝利")
-                lose()
-                lose_form(3)
-            elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者の勝利　{turn}ターン")
-                win()
-                win_form(3)
-            #ターン経過
-            turn=count_turn_status.get()
-            turn+=1
-            count_turn_status.set(turn)
-            number=count_status.get()
-            number=3
-            count_status.set(number)
-            store_list.clear()
-            add_mp=random.randint(5,8)
-            mp+=add_mp
-            mp_status.set(mp)
-            label_enemy_log.insert("0.0",f"MPが{add_mp}回復した\n")
-            label_animation_1.configure(image=dice_dict[1])
-            label_animation_2.configure(image=dice_dict[1])
-            label_animation_3.configure(image=dice_dict[1])
-            label_dice.configure(text="出目")
+        label_dice.configure(text="結果：目無し")
+        store_list.append(5)
 
 
-        def enemy_attack():#hard
-            list=[]
-            hp=hp_status.get()
-            a=random.randint(1,2)
-            for i in range(a):
-                paturn=random.randint(1,10)
-                if paturn<=4:
-                    damage_1=random.randint(10,30)
-                    enemy_log=f"竜の王の攻撃。{damage_1}のダメージを喰らった\n"
-                    attacked_music_normal()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",enemy_log)
-                    hp-=damage_1
-                elif paturn==5 or paturn==6:
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0","竜の王の連続攻撃！\n")
-                    for _ in range(3):
-                        damage_2=random.randint(10,15)
-                        label_enemy_log.insert("0.0",f"{damage_2}のダメージを喰らった\n")
-                        attacked_music_normal()
-                        root.update()
-                        time.sleep(1.0)
-                        list.append(damage_2)
-                    hp-=sum(list)
-                elif paturn<=9:
-                    damage_3=random.randint(20,30)
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",f"竜の王が紅蓮の炎を放った{damage_3}のダメージを喰らった\n火傷を負った\n")
-                    burn()
-                    burned(random.randint(2,3))
-                    hp-=damage_3
-                else:
-                    damage_4=random.randint(70,100)#修正
-                    hp-=damage_4
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",f"竜の王による呪文攻撃\n{damage_4}のダメージを喰らった")
-                    enemy_masic()
-                if a==2:
-                    root.update()
-                    time.sleep(2.0) 
-            hp_status.set(hp)
-            root.after(2000,upgrade_turn)
+def attack():
+    """セットしたダイスのスコアで敵を攻撃する。攻撃力upが乗っていれば2倍。"""
+    name = name_entry.get()
+    turn = count_turn_status.get()
+    try:
+        if len(power_up) >= 1:
+            power_up.pop(-1)
+            damage = store_list[-1] * 2
+        else:
+            damage = store_list[-1]
+    except IndexError:
+        messagebox.showerror("", "ダイスがセットされてないよ！")
+        return
+    if damage == 0:
+        miss()
+        label_enemy_log.delete("1.0", "end")
+        label_enemy_log.insert("0.0", text="攻撃が当たらなかった！")
+    elif damage <= 50:
+        attack_music_normal()
+    else:
+        attack_music_high()
+    label_enemy_log.delete("1.0", "end")
+    label_enemy_log.insert("0.0", text=f"{name}は敵に{damage}ダメージ与えた！")
+    hp_status_enemy.set(hp_status_enemy.get() - damage)
+    player = hp_status.get()
+    enemy = hp_status_enemy.get()
+    if player <= 0:
+        messagebox.showinfo("", "残念！敵の勝利")
+        lose()
+        lose_form(current.form_number)
+        return
+    elif enemy <= 0:
+        messagebox.showinfo("", f"おめでとう！勇者{name}の勝利　{turn}ターン")
+        win()
+        win_form(current.form_number)
+        return
+    root.after(2000, enemy_attack)
 
 
-        def level():
-            level=ctk.CTkLabel(
-                frame_cureent,
-                    text="難易度：むずかしい",
-                    text_color="white",
-                    font=font_50_b,
-                    width=150
-            )
-            level.place(x=30,y=30,anchor="nw")
-        level()
+def special_heal():
+    """MP15を消費してHPを回復する（満タン時のHPは難易度依存）。"""
+    mp = mp_status.get()
+    hp = hp_status.get()
+    if mp >= 15:
+        heal_music()
+        mp -= 15
+        heal = random.randint(50, 120)
+        if hp + heal <= 200:
+            hp += heal
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", text=f"HPが{heal}回復した\n")
+        else:
+            hp = current.heal_full_hp
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", text="HPが満タンになった\n")
+        hp_status.set(hp)
+        mp_status.set(mp)
+        root.after(2000, enemy_attack)
 
-        def special_heal():
-            mp=mp_status.get()
-            hp=hp_status.get()
-            if mp>=15:
-                heal_music()
-                mp-=15
-                heal=random.randint(50,120)
-                if hp+heal<=200:
-                    hp+=heal
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"HPが{heal}回復した\n")
-                else:
-                    hp=200
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"HPが満タンになった\n")
-                hp_status.set(hp)
-                mp_status.set(mp)
-                root.after(2000,enemy_attack)
-        
-        def attack():#hard
-            global store_list
-            name=name_entry.get()
-            turn=count_turn_status.get()
-            try:
-                if len(power_up)>=1:
-                    power_up.pop(-1)
-                    damage=store_list[-1]*2
-                    if damage==0:
-                        miss()
-                        label_enemy_log.delete("1.0","end")
-                        label_enemy_log.insert("0.0",text="攻撃が当たらなかった！")
-                    elif damage<=50:
-                        attack_music_normal()
-                    else:
-                        attack_music_high()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"{name}は敵に{damage}ダメージ与えた！")
-                    current_hp=hp_status_enemy.get()
-                    update_hp=current_hp-damage
-                    hp_status_enemy.set(value=update_hp)
-                else:
-                    damage=store_list[-1]
-                    if damage==0:
-                        miss()
-                        label_enemy_log.delete("1.0","end")
-                        label_enemy_log.insert("0.0",text="攻撃が当たらなかった！")
-                    elif damage<=50:
-                        attack_music_normal()
-                    else:
-                        attack_music_high()
-                    label_enemy_log.delete("1.0","end")
-                    label_enemy_log.insert("0.0",text=f"{name}は敵に{damage}ダメージ与えた！")
-                    current_hp=hp_status_enemy.get()
-                    update_hp=current_hp-damage
-                    hp_status_enemy.set(value=update_hp)
-            except IndexError:
-                messagebox.showerror("","ダイスがセットされてないよ！")
-                return
-            player=hp_status.get()
-            enemy=hp_status_enemy.get()
-            if player<=0:
-                messagebox.showinfo("","残念！敵の勝利")
-                lose()
-                lose_form(3)
-                return
-            elif enemy<=0:
-                messagebox.showinfo("",f"おめでとう！勇者{name}の勝利　{turn}ターン")
-                win()
-                win_form(3)
-                return
-            root.after(2000,enemy_attack)
-    globals()["shake_dice"]=shake_dice
-    globals()["upgrade_turn"]=upgrade_turn
-    globals()["enemy_attack"]=enemy_attack
-    globals()["special_heal"]=special_heal
-    globals()["stop_music"]=stop_music
-    globals()["attack"]=attack
+
+def upgrade_turn():
+    """敵の行動後の後処理（勝敗判定・ターン経過・ダイス/MP回復・ログ更新）。"""
+    diff = current
+    player = hp_status.get()
+    enemy = hp_status_enemy.get()
+    turn = count_turn_status.get()
+    mp = mp_status.get()
+    if diff.clear_log_top:
+        label_enemy_log.delete("1.0", "end")
+    if burned_list:
+        burn_dmg = random.randint(5, 15)
+        player -= burn_dmg
+        hp_status.set(player)
+        label_enemy_log.insert("0.0", diff.burn_log.format(burn=burn_dmg))
+        burned_list.pop(-1)
+        status()
+    if player <= 0:
+        messagebox.showinfo("", "残念！敵の勝利")
+        lose()
+        lose_form(diff.form_number)
+    elif enemy <= 0:
+        messagebox.showinfo("", diff.upgrade_win_msg.format(turn=turn))
+        win()
+        win_form(diff.form_number)
+    turn = count_turn_status.get()
+    turn += 1
+    count_turn_status.set(turn)
+    count_status.set(diff.dice_per_turn)
+    store_list.clear()
+    add_mp = random.randint(5, 8)
+    mp += add_mp
+    mp_status.set(mp)
+    if diff.clear_log_before_mp:
+        label_enemy_log.delete("1.0", "end")
+    label_enemy_log.insert("0.0", f"MPが{add_mp}回復した\n")
+    label_animation_1.configure(image=dice_dict[1])
+    label_animation_2.configure(image=dice_dict[1])
+    label_animation_3.configure(image=dice_dict[1])
+    label_dice.configure(text="出目")
+
+
+def enemy_attack_easy():
+    paturn = random.randint(1, 6)
+    list = []
+    hp = hp_status.get()
+    if paturn <= 3:
+        damage_1 = random.randint(10, 20)
+        enemy_log = f"スライムの攻撃。{damage_1}のダメージを喰らった\n"
+        attacked_music_normal()
+        label_enemy_log.delete("1.0", "end")
+        label_enemy_log.insert("0.0", enemy_log)
+        hp -= damage_1
+    else:
+        label_enemy_log.delete("1.0", "end")
+        label_enemy_log.insert("0.0", "スライムの連続攻撃！\n")
+        time.sleep(0.7)
+        for _ in range(3):
+            damage_2 = random.randint(5, 15)
+            label_enemy_log.insert("0.0", f"{damage_2}のダメージを喰らった\n")
+            attacked_music_normal()
+            root.update()
+            time.sleep(1.0)
+            list.append(damage_2)
+        hp -= sum(list)
+    hp_status.set(hp)
+    root.after(2000, upgrade_turn)
+
+
+def enemy_attack_normal():
+    list = []
+    hp = hp_status.get()
+    a = random.randint(1, 2)
+    for _ in range(a):
+        paturn = random.randint(1, 6)
+        if paturn <= 3:
+            damage_1 = random.randint(20, 35)
+            enemy_log = f"ゴーレム攻撃。{damage_1}のダメージを喰らった\n"
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", enemy_log)
+            attacked_music_normal()
+            hp -= damage_1
+        elif paturn == 4 or paturn == 5:
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", "ゴーレムの連続攻撃！\n")
+            time.sleep(0.7)
+            for _ in range(3):
+                damage_2 = random.randint(10, 15)
+                label_enemy_log.insert("0.0", f"{damage_2}のダメージを喰らった\n")
+                attacked_music_normal()
+                root.update()
+                time.sleep(1.0)
+                list.append(damage_2)
+            hp -= sum(list)
+        else:
+            damage_3 = random.randint(40, 60)
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", f"ゴーレムの呪文攻撃！{damage_3}のダメージを喰らった\n")
+            enemy_masic()
+            burned(2)
+            hp -= damage_3
+        if a == 2:
+            root.update()
+            time.sleep(2.0)
+    hp_status.set(hp)
+    root.after(2000, upgrade_turn)
+
+
+def enemy_attack_hard():
+    list = []
+    hp = hp_status.get()
+    a = random.randint(1, 2)
+    for _ in range(a):
+        paturn = random.randint(1, 10)
+        if paturn <= 4:
+            damage_1 = random.randint(10, 30)
+            enemy_log = f"竜の王の攻撃。{damage_1}のダメージを喰らった\n"
+            attacked_music_normal()
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", enemy_log)
+            hp -= damage_1
+        elif paturn == 5 or paturn == 6:
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", "竜の王の連続攻撃！\n")
+            for _ in range(3):
+                damage_2 = random.randint(10, 15)
+                label_enemy_log.insert("0.0", f"{damage_2}のダメージを喰らった\n")
+                attacked_music_normal()
+                root.update()
+                time.sleep(1.0)
+                list.append(damage_2)
+            hp -= sum(list)
+        elif paturn <= 9:
+            damage_3 = random.randint(20, 30)
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", f"竜の王が紅蓮の炎を放った{damage_3}のダメージを喰らった\n火傷を負った\n")
+            burn()
+            burned(random.randint(2, 3))
+            hp -= damage_3
+        else:
+            damage_4 = random.randint(70, 100)
+            hp -= damage_4
+            label_enemy_log.delete("1.0", "end")
+            label_enemy_log.insert("0.0", f"竜の王による呪文攻撃\n{damage_4}のダメージを喰らった")
+            enemy_masic()
+        if a == 2:
+            root.update()
+            time.sleep(2.0)
+    hp_status.set(hp)
+    root.after(2000, upgrade_turn)
+
+
+ENEMY_ATTACKS = {
+    "easy": enemy_attack_easy,
+    "normal": enemy_attack_normal,
+    "hard": enemy_attack_hard,
+}
+
+
+def enemy_attack():
+    """現在の難易度に応じた敵の攻撃ルーチンを呼ぶ。"""
+    ENEMY_ATTACKS[current.key]()
 
 
 def roll_dice():
@@ -962,63 +545,6 @@ def status():
         burned_status.configure(text="じょうたい：ふつう")
 
 
-
-
-def attack_music_normal():
-    music=pygame.mixer.Sound("asset/se/attack_normal.mp3")
-    music.play()
-
-def attack_music_high():
-    music=pygame.mixer.Sound("asset/se/attack_high.mp3")
-    music.play()
-
-def attacked_music_normal():
-    music=pygame.mixer.Sound("asset/se/attacked_normal_1.wav")
-    music.play()
-    time.sleep(0.25)
-    music=pygame.mixer.Sound("asset/se/attacked_normal_2.mp3")
-    music.play()
-
-def attacked_music_high():
-    music=pygame.mixer.Sound("asset/se/attacked_high.mp3")
-    music.play()
-
-def heal_music():
-    music=pygame.mixer.Sound("asset/se/heal.wav")
-    music.play()
-
-
-def powerup_music():
-    music=pygame.mixer.Sound("asset/se/powerUp.wav")
-    music.play()
-
-def burn():
-    music=pygame.mixer.Sound("asset/se/burn.mp3")
-    music.play()
-
-def win():
-    music=pygame.mixer.Sound("asset/se/win.wav")
-    music.play()
-
-def lose():
-    music=pygame.mixer.Sound("asset/se/lose.wav")
-    music.play()
-
-def miss():
-    music=pygame.mixer.Sound("asset/se/miss.wav")
-    music.play()
-
-def masic():
-    music=pygame.mixer.Sound("asset/se/heal.wav")
-    music.play()
-
-def enemy_masic():
-    music=pygame.mixer.Sound("asset/se/heal.wav")
-    music.play()
-    time.sleep(0.25)
-    music=pygame.mixer.Sound("asset/se/attacked_normal_2.mp3")
-    music.play()
-
 def command_raise():
     frame_player_command.tkraise()
 
@@ -1044,87 +570,16 @@ def win_form(x:int):
     win_frame.place(relheight=1,relwidth=1,relx=0,rely=0)
     name=name_entry.get()
     turn=count_turn_status.get()
-    stop_music()
-    rank_int=0
-    credit=tk.Canvas(win_frame,width=2000,height=500,bg="black",highlightthickness=0)
-    credit.place(relx=0.05,rely=0.52)
-    credit.create_text(100,30,anchor="nw",text="クレジット",font=font_45_b,fill="white")
-    credit.create_text(0,130,anchor="nw",text="プログラム：下園",font=font_45_b,fill="white")
-    credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=font_45_b,fill="white")
-    credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=font_45_b,fill="white")
-    credit.create_text(650,30,anchor="nw",text="制作した感想",font=font_45_b,fill="white")
-    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=font_30,fill="white",width=800,)
-    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=font_30,fill="white",width=500)
-
-    if x==1:#easymodeの勝利画面
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30)
-        ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("db/easy.csv","r") as rank:
-            dict=list(csv.DictReader(rank))
-            add_data={"名前":name,"turn":turn}
-            dict.append(add_data)
-            sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
-            for x in sort_dict:
-                if add_data["turn"]==x["turn"]:
-                    user_rank=len(sort_dict)-rank_int
-                users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
-                rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
-        message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=font_30)
-        message_label_2.place(relx=0.15,rely=0.45,relheight=0.05,relwidth=0.7)
-        with open("db/easy.csv","w") as save:
-            fieldname=["名前","turn"]
-            writer=csv.DictWriter(save,fieldnames=fieldname)
-            writer.writeheader()
-            writer.writerows(sort_dict)
-    if x==2:#normal
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
-        ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("db/normal.csv","r") as rank:
-            dict=list(csv.DictReader(rank))
-            add_data={"名前":name,"turn":turn}
-            dict.append(add_data)
-            sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
-            for x in sort_dict:
-                if add_data["turn"]==x["turn"]:
-                    user_rank=len(sort_dict)-rank_int
-                users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
-                rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
-        message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=font_30)
-        message_label_2.place(relx=0.15,rely=0.45,relheight=0.05,relwidth=0.7)
-        with open("db/normal.csv","w") as save:
-            fieldname=["名前","turn"]
-            writer=csv.DictWriter(save,fieldnames=fieldname)
-            writer.writeheader()
-            writer.writerows(sort_dict)
-    if x==3:#hard
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
-        ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("db/hard.csv","r") as rank:
-            dict=list(csv.DictReader(rank))
-            add_data={"名前":name,"turn":turn}
-            dict.append(add_data)
-            sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
-            for x in sort_dict:
-                if add_data["turn"]==x["turn"]:
-                    user_rank=len(sort_dict)-rank_int
-                users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
-                rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリアおめでとう！\n勇者{name}は歴代勇者ランキング{user_rank}位です　　　",font=font_30)
-        message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"勇者 {name}   クリアターン{turn}",font=font_30)
-        message_label_2.place(relx=0.15,rely=0.45,relheight=0.05,relwidth=0.7)
-        with open("db/hard.csv","w") as save:
-            fieldname=["名前","turn"]
-            writer=csv.DictWriter(save,fieldnames=fieldname)
-            writer.writeheader()
-            writer.writerows(sort_dict)
+    stop_bgm()
+    key = {1: "easy", 2: "normal", 3: "hard"}[x]
+    sort_dict, user_rank = ranking.add_and_save(key, name, turn)
+    rank_line = ctk.CTkLabel(win_frame, text=f"クリア！勇者{name}は歴代{user_rank}位（{turn}ターン）", font=font_45_b, text_color="white", fg_color="black")
+    rank_line.place(relx=0.5, rely=0.13, anchor="center")
+    ranking_text = ctk.CTkTextbox(win_frame, text_color="white", fg_color="black", font=font_30, border_width=S(2), border_color="white", corner_radius=S(10))
+    ranking_text.place(relx=0.5, rely=0.57, relwidth=0.6, relheight=0.62, anchor="center")
+    for i, row in enumerate(sort_dict):
+        users_rank = len(sort_dict) - i
+        ranking_text.insert("0.0", f"ランキング：{users_rank}位　勇者：{row['名前']}　クリアしたターン：{row['turn']}\n")
 
 def lose_form(x):
     for widget1 in frame_cureent.winfo_children():
@@ -1145,131 +600,48 @@ def lose_form(x):
     win_frame.place(relheight=1,relwidth=1,relx=0,rely=0)
     name=name_entry.get()
     turn=count_turn_status.get()
-    stop_music()
-    rank_int=0
-    credit=tk.Canvas(win_frame,width=2000,height=500,bg="black",highlightthickness=0)
-    credit.place(relx=0.05,rely=0.52)
-    credit.create_text(100,30,anchor="nw",text="クレジット",font=font_45_b,fill="white")
-    credit.create_text(0,130,anchor="nw",text="プログラム：下園",font=font_45_b,fill="white")
-    credit.create_text(0,230,anchor="nw",text="イラスト：弓削",font=font_45_b,fill="white")
-    credit.create_text(0,330,anchor="nw",text="bgm,se:ニコニ・コモンズ",font=font_45_b,fill="white")
-    credit.create_text(650,30,anchor="nw",text="制作した感想",font=font_45_b,fill="white")
-    credit.create_text(500,130,anchor="nw",text="初めてのゲーム制作でしたが、なんとかゲームの形に持っていけました。\nレトロなrpgに似せたuiを頑張りました!次回はもっと可読性が高く、クオリティの高いゲームを作ってみたい、、プログラムーー下園",font=font_30,fill="white",width=800,)
-    credit.create_text(500,230,anchor="nw",text="ハードモードのイラストは2万ピクセルにも及ぶ大変なイラストでしたが等身大パネルの発注が間に合わなかった事が非常に残念でした\nイラストーー弓削",font=font_30,fill="white",width=500)
-    if x==1:#easymode_lose
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
-        ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("db/easy.csv","r") as rank:
-            dict=list(csv.DictReader(rank))
-            sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
-            for x in sort_dict:
-                users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位 勇者：{x['名前']} クリアしたターン：{x['turn']}\n")
-                rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
-        message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=font_30)
-        message_label_2.place(relx=0.05,rely=0.45,relheight=0.07,relwidth=0.9)
-    if x==2:#normal
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
-        ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("db/normal.csv","r") as rank:
-            dict=list(csv.DictReader(rank))
-            sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
-            for x in sort_dict:
-                users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
-                rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
-        message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=font_30)
-        message_label_2.place(relx=0.05,rely=0.45,relheight=0.07,relwidth=0.9)
-    if x==3:#hard
-        ranking_text=ctk.CTkTextbox(win_frame,text_color="white",fg_color="black",font=font_30,width=500)
-        ranking_text.place(relx=0.1,rely=0.1,relheight=0.3,relwidth=0.8)
-        with open("db/hard.csv","r") as rank:
-            dict=list(csv.DictReader(rank))
-            sort_dict=sorted(dict,key=lambda x:int(x["turn"]),reverse=True)
-            for x in sort_dict:
-                users_rank=len(sort_dict)-rank_int
-                ranking_text.insert("0.0",f"ランキング：{users_rank}位　勇者：{x['名前']}　クリアしたターン：{x['turn']}\n")
-                rank_int+=1
-        message_label_1=ctk.CTkLabel(win_frame,text=f"クリア失敗。。。勇者{name}は{turn}ターン耐え切った\n　　　ランキング　　　",font=font_30)
-        message_label_1.place(relx=0.15,rely=0.03,relwidth=0.7,relheight=0.07)
-        message_label_2=ctk.CTkLabel(win_frame,text=f"攻略ヒント・・・このゲームではダイスを振った後に役が揃わなくても攻撃力upや回復はできるため、ヒフミや役なしの時は魔法を使いましょう\nまた、ピンゾロやゾロ目は非常に攻撃を高く設定しているため、役が揃っても振りに行くのも一つの手です！",font=font_30)
-        message_label_2.place(relx=0.05,rely=0.45,relheight=0.07,relwidth=0.9)
+    stop_bgm()
+    key = {1: "easy", 2: "normal", 3: "hard"}[x]
+    sort_dict = ranking.load_sorted(key)
+    rank_line = ctk.CTkLabel(win_frame, text=f"クリア失敗…勇者{name}は{turn}ターン耐え切った", font=font_45_b, text_color="white", fg_color="black")
+    rank_line.place(relx=0.5, rely=0.13, anchor="center")
+    ranking_text = ctk.CTkTextbox(win_frame, text_color="white", fg_color="black", font=font_30, border_width=S(2), border_color="white", corner_radius=S(10))
+    ranking_text.place(relx=0.5, rely=0.57, relwidth=0.6, relheight=0.62, anchor="center")
+    for i, row in enumerate(sort_dict):
+        users_rank = len(sort_dict) - i
+        ranking_text.insert("0.0", f"ランキング：{users_rank}位　勇者：{row['名前']}　クリアしたターン：{row['turn']}\n")
 
-#タイトル
-canvas_title=tk.Canvas(frame_form,bg="black",width=800,height=250,highlightthickness=0)
-canvas_title.place(relx=0.23,rely=0.1)
+#タイトル画面（比率ベースのレイアウト）
+_logo_src = Image.open("asset/img/dice_logo.png").resize((S(130), S(130)), Image.LANCZOS)
+title_logo = ctk.CTkImage(light_image=_logo_src, dark_image=_logo_src, size=(S(130), S(130)))
 
-title_img=Image.open("asset/img/dice_logo.png")
-title_img=title_img.resize((150,150),Image.LANCZOS)
-title_photo=ImageTk.PhotoImage(title_img)
+# タイトル（左ロゴ ＋「チンチロRPG」＋ 右ロゴ）を上部中央に
+title_logo_left = ctk.CTkLabel(frame_form, text="", image=title_logo, fg_color="black")
+title_logo_left.place(relx=0.31, rely=0.17, anchor="center")
+title_label = ctk.CTkLabel(frame_form, text="チンチロRPG", font=(FONT_FAMILY, S(96), "bold"), text_color="white", fg_color="black")
+title_label.place(relx=0.5, rely=0.17, anchor="center")
+title_logo_right = ctk.CTkLabel(frame_form, text="", image=title_logo, fg_color="black")
+title_logo_right.place(relx=0.69, rely=0.17, anchor="center")
 
-canvas_title.create_image(0,75,image=title_photo,anchor="nw")
-canvas_title.create_text(180,85,text="チンチロRPG",fill="white",font=font.Font(family=FONT_FAMILY , size= 120 , weight="bold"),width=500,anchor="nw")
-canvas_title.create_image(650,75,image=title_photo,anchor="nw")
-#entry
-canvas_name_entry=tk.Canvas(frame_form,bg="black",width=500,height=100,highlightthickness=0)
-image_for_name_entry=title_img.resize((100,100),Image.LANCZOS)
-photo_for_name_entry=ImageTk.PhotoImage(image_for_name_entry)
-canvas_name_entry.place(relx=0.1,rely=0.5)
-#text&img
-canvas_name_entry.create_image(0,0,image=photo_for_name_entry,anchor="nw")
-name_text=canvas_name_entry.create_text(130,25,width=300,font=font_45_b,text="名前を入力してね",fill="white",anchor="nw")
-canvas_name_entry.create_image(400,0,image=photo_for_name_entry,anchor="nw")
+# 左：名前入力
+name_prompt = ctk.CTkLabel(frame_form, text="名前を入力してね", font=font_45_b, text_color="white", fg_color="black")
+name_prompt.place(relx=0.27, rely=0.47, anchor="center")
+name_entry = ctk.CTkEntry(frame_form, placeholder_text="ざえもん(4文字まで)", border_width=2, corner_radius=10, border_color="grey", font=font_30, height=S(70))
+name_entry.place(relx=0.27, rely=0.60, anchor="center", relwidth=0.32)
 
-name_entry=ctk.CTkEntry(frame_form,placeholder_text="ざえもん(4文字まで)",border_width=2,corner_radius=10,border_color="grey",width=300,height=75)
-name_entry.place(relx=0.155,rely=0.71)
+# 中央の仕切り線
+partition = ctk.CTkFrame(frame_form, fg_color="white", width=S(4))
+partition.place(relx=0.5, rely=0.40, relheight=0.34, anchor="n")
 
-#仕切り
-canvas_partition=tk.Canvas(frame_form,width=10,height=300,highlightthickness=0)
-canvas_partition.create_rectangle(0,0,10,500,fill="white")
-canvas_partition.place(relx=0.5,rely=0.5)
-
-#button
-canvas_level=tk.Canvas(frame_form,bg="black",width=500,height=100,highlightthickness=0)
-canvas_level.place(relx=0.6,rely=0.5)
-
-canvas_level.create_image(0,0,image=photo_for_name_entry,anchor="nw")
-
-canvas_level.create_text(110,25,width=330,font=font_45_b,text="難易度を選択してね",anchor="nw",fill="white")
-
-canvas_level.create_image(400,0,image=photo_for_name_entry,anchor="nw")
-easy_button=ctk.CTkButton(
-    frame_form,
-    font=font_30,
-    text="easy",
-    fg_color="black",
-    text_color="white",
-    command=lambda:Base(1),
-    width=100,height=100
-)
-
-normal_button=ctk.CTkButton(
-    frame_form,
-    font=font_30,
-    text="normal",
-    fg_color="black",
-    text_color="white",
-    command=lambda:Base(2),
-    width=100,height=100
-)
-
-hard_button=ctk.CTkButton(
-    frame_form,
-    font=font_30,
-    text="hard",
-    fg_color="black",
-    text_color="white",
-    command=lambda:Base(3),
-    width=100,height=100
-)
-
-easy_button.place(relx=0.62,rely=0.7)
-normal_button.place(relx=0.74,rely=0.7)
-hard_button.place(relx=0.86,rely=0.7)
+# 右：難易度選択
+level_prompt = ctk.CTkLabel(frame_form, text="難易度を選択してね", font=font_45_b, text_color="white", fg_color="black")
+level_prompt.place(relx=0.73, rely=0.47, anchor="center")
+easy_button = ctk.CTkButton(frame_form, font=font_30, text="easy", fg_color="black", text_color="white", command=lambda: start_battle(EASY), width=S(110), height=S(90))
+normal_button = ctk.CTkButton(frame_form, font=font_30, text="normal", fg_color="black", text_color="white", command=lambda: start_battle(NORMAL), width=S(110), height=S(90))
+hard_button = ctk.CTkButton(frame_form, font=font_30, text="hard", fg_color="black", text_color="white", command=lambda: start_battle(HARD), width=S(110), height=S(90))
+easy_button.place(relx=0.64, rely=0.61, anchor="center")
+normal_button.place(relx=0.73, rely=0.61, anchor="center")
+hard_button.place(relx=0.82, rely=0.61, anchor="center")
 
 #攻撃ログ
 label_dice=ctk.CTkLabel(
@@ -1292,24 +664,24 @@ label_enemy_log=ctk.CTkTextbox(
 #アニメーションログ
 label_animation_1=ctk.CTkLabel(
     frame_log,
-    width=75,
-    height=75,
+    width=S(75),
+    height=S(75),
     image=dice_dict[1],
     text=""
 )
 
 label_animation_2=ctk.CTkLabel(
     frame_log,
-    width=75,
-    height=75,
+    width=S(75),
+    height=S(75),
     image=dice_dict[1],
     text=""
 )
 
 label_animation_3=ctk.CTkLabel(
     frame_log,
-    width=75,
-    height=75,
+    width=S(75),
+    height=S(75),
     image=dice_dict[1],
     text=""
 )
@@ -1375,7 +747,7 @@ label_hp=ctk.CTkLabel(
     text="HP:",
     text_color="white",
     font=font_45_b,
-    width=200
+    width=S(200)
 )
 
 hp_status=tk.IntVar(value=200)
@@ -1384,7 +756,7 @@ label_hp_status=ctk.CTkLabel(
     textvariable=hp_status,
     text_color="white",
     font=font_45_b,
-    width=60
+    width=S(60)
 )
 
 label_mp=ctk.CTkLabel(
@@ -1392,7 +764,7 @@ label_mp=ctk.CTkLabel(
     text="MP:",
     text_color="white",
     font=font_45_b,
-    width=200
+    width=S(200)
 )
 
 mp_status=tk.IntVar(value=30)
@@ -1401,7 +773,7 @@ label_mp_status=ctk.CTkLabel(
     textvariable=mp_status,
     text_color="white",
     font=font_45_b,
-    width=60
+    width=S(60)
 )
 
 label_hp_enemy=ctk.CTkLabel(
@@ -1409,7 +781,7 @@ label_hp_enemy=ctk.CTkLabel(
     text="残りHP:",
     text_color="white",
     font=font_45_b,
-    width=200
+    width=S(200)
 )
 
 
@@ -1419,7 +791,7 @@ label_hp_status_enemy=ctk.CTkLabel(
     textvariable=hp_status_enemy,
     font=font_45_b,
     text_color="white",
-    width=60
+    width=S(60)
 )
 
 label_count_dice=ctk.CTkLabel(
@@ -1427,7 +799,7 @@ label_count_dice=ctk.CTkLabel(
     text="残りダイス:",
     text_color="white",
     font=font_45_b,
-    width=200
+    width=S(200)
 )
 
 
@@ -1437,14 +809,14 @@ label_count_dice_status=ctk.CTkLabel(
     textvariable=count_status,
     text_color="white",
     font=font_45_b,
-    width=60
+    width=S(60)
 )
 
 label_count_turn=ctk.CTkLabel(
     frame_cureent,
     text="ターン:",
     font=font_45_b,
-    width=120
+    width=S(120)
 )
 
 
@@ -1453,12 +825,12 @@ label_count_turn_status=ctk.CTkLabel(
     frame_cureent,
     textvariable=count_turn_status,
     font=font_45_b,
-    width=30
+    width=S(30)
 )
 
 burned_status=ctk.CTkLabel(
     frame_enemy_status,
-    width=300,
+    width=S(300),
     text="じょうたい：ふつう",
     font=font_45_b,
 )
@@ -1467,8 +839,7 @@ button_dice.place(relx=0.1,rely=0.1,relwidth=0.8,relheight=0.25)
 button_attack.place(relx=0.1,rely=0.38,relwidth=0.8,relheight=0.25)
 button_special.place(relx=0.1,rely=0.70,relwidth=0.8,relheight=0.25)
 
-frame_player_command.place(relx=0.05,rely=0.55,)
-frame_player_command.propagate(False)
+frame_player_command.place(relx=0.05,rely=0.55,relwidth=0.20,relheight=0.40)
 #プレイヤーコマンド（sp）
 button_special_heal.place(relx=0.1,rely=0.1,relwidth=0.8,relheight=0.25)
 button_special_up.place(relx=0.1,rely=0.38,relwidth=0.8,relheight=0.25)
@@ -1485,22 +856,26 @@ label_enemy_log.place(relx=0.45,rely=0.05,relwidth=0.5,relheight=0.9)
 
 frame_log.propagate(False)
 
-#ステータス配置
-label_hp.place(x=10,y=80,anchor="nw")
-label_hp_status.place(x=210,y=80,anchor="nw")
-label_mp.place(x=10,y=150,anchor="nw")
-label_mp_status.place(x=210,y=150,anchor="nw")
-label_count_dice.place(x=10,y=220,anchor="nw")
-label_count_dice_status.place(x=210,y=220,anchor="nw")
+#ステータス配置（比率）
+label_hp.place(relx=0.03,rely=0.28,anchor="nw")
+label_hp_status.place(relx=0.70,rely=0.28,anchor="nw")
+label_mp.place(relx=0.03,rely=0.50,anchor="nw")
+label_mp_status.place(relx=0.70,rely=0.50,anchor="nw")
+label_count_dice.place(relx=0.03,rely=0.72,anchor="nw")
+label_count_dice_status.place(relx=0.70,rely=0.72,anchor="nw")
 
-label_hp_enemy.place(x=30,y=30)
-label_hp_status_enemy.place(x=230,y=30)
-burned_status.place(x=30,y=130)
+label_hp_enemy.place(relx=0.08,rely=0.18,anchor="nw")
+label_hp_status_enemy.place(relx=0.64,rely=0.18,anchor="nw")
+burned_status.place(relx=0.08,rely=0.62,anchor="nw")
 
-label_count_turn.place(x=30,y=100,anchor="nw")
-label_count_turn_status.place(x=130,y=100,anchor="nw")
+label_count_turn.place(relx=0.08,rely=0.50,anchor="nw")
+label_count_turn_status.place(relx=0.37,rely=0.50,anchor="nw")
 
 
-frame_form.tkraise()
+def main():
+    frame_form.tkraise()
+    root.mainloop()
 
-root.mainloop()
+
+if __name__ == "__main__":
+    main()
