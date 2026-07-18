@@ -3,21 +3,47 @@ tkinterを使ったチンチロ✖️rpgを組み合わせたアプリ。<br>
 このゲームはチンチロの役に応じてプレイヤーの攻撃を与えれるダメージが変動する運が試されるrpgとなっています<br>
 ただし、一度振った出目から再び振ってしまうと前回の役は消えてしまうので、より良い出目を狙って賭けに出るか欲張らずにある程度の役で攻撃するかの選択の要素があります。<br>
 ## 環境
-- python:3.11.9
-- tcl-tk:9.0
-- macos (macbook pro 14インチ)
+- macOS
+- [uv](https://docs.astral.sh/uv/)（Python 本体と依存パッケージをまとめて管理）
+- Python 3.13（uv が自動で用意。tkinter / Tk 9.0 込みなので tcl-tk を別途入れる必要はありません）
+
 ## 必要パッケージ
+依存は `pyproject.toml` / `uv.lock` で管理されており、`uv` が自動でインストールします。
 - customtkinter
 - pygame
 - pillow
-## セットアップ方法
+
+## セットアップ方法（macOS）
+uv を使うので、Python のバージョン管理・仮想環境・パッケージインストールは全部 `uv` が面倒を見てくれます。手順はたった3つです。<br>
+ターミナル（`アプリケーション > ユーティリティ > ターミナル`）を開き、上から順にコマンドを実行してください。
+
+### 1. uv を入れる
+```bash
+brew install uv
+```
+Homebrew が無い場合は、公式インストーラでも入れられます。
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+### 2. リポジトリを取得
 ```bash
 git clone https://github.com/Takuya0202/tintiro_rpg.git
-pip install -r requirements.txt
-python main.py
+cd tintiro_rpg
 ```
-自身の環境にpythonとtcl-tkがインストールされている必要があります<br>
-また、<a href="https://littlelimit.net/k8x12.htm">こちら</a>のフォント(k8×12)をご使用のpcにインストールされている必要があります<br>
+
+### 3. 起動
+```bash
+uv run main.py
+```
+初回実行時に、uv が自動で Python 3.13 の取得・仮想環境（`.venv`）の作成・依存パッケージのインストールまで済ませてからゲームを起動します。2回目以降は一瞬で立ち上がります。
+
+> ドット風フォント（k8×12）はリポジトリに同梱されており、起動時に自動で読み込まれます。手動インストールは不要です。
+
+## うまく動かないときは
+- **`ModuleNotFoundError` が出る** → 依存が入りきっていない可能性があります。`uv sync` を実行してから `uv run main.py` を試してください。
+- **文字やボタンが崩れて表示される / 起動時に「Tk 8.6 以上が必要です」と出る** → 通常 uv の Python には Tk 9.0 が同梱されているため起きません。もし出た場合は `uv python install 3.13 --reinstall` を試してから再度 `uv run main.py` してください。
+- **フォントがドット風にならない** → 同梱フォントの読み込みに失敗し代替フォントになっています。ゲーム自体は問題なく動作します。
 ## プレイ動画
 <p align="center">
   <a href="https://www.youtube.com/watch?v=dVsMqBcDQUg">
