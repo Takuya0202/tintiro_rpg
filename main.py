@@ -32,9 +32,7 @@ BASE_DIR = Path(__file__).resolve().parent
 os.chdir(BASE_DIR)
 
 
-def register_font(path):
-    """同梱の .ttf をこのプロセスに登録し、OSへ手動インストールしなくても
-    Tk からファミリ名で使えるようにする（macOS / CoreText）。成功で True。"""
+def _register_font_macos(path):
     try:
         ct_path = ctypes.util.find_library("CoreText")
         cf_path = ctypes.util.find_library("CoreFoundation")
@@ -59,6 +57,27 @@ def register_font(path):
         return bool(ok)
     except Exception:
         return False
+
+
+def _register_font_windows(path):
+    # FR_PRIVATE: このプロセス内でのみ列挙・使用可能。システムには影響しない。
+    FR_PRIVATE = 0x10
+    try:
+        added = ctypes.windll.gdi32.AddFontResourceExW(str(path), FR_PRIVATE, 0)
+        return added > 0
+    except Exception:
+        return False
+
+
+def register_font(path):
+    """同梱の .ttf をこのプロセスに登録し、OSへ手動インストールしなくても
+    Tk からファミリ名で使えるようにする。成功で True。"""
+    resolved = str(Path(path).resolve())
+    if sys.platform == "darwin":
+        return _register_font_macos(resolved)
+    if sys.platform == "win32":
+        return _register_font_windows(resolved)
+    return False
 
 
 # 実行環境チェック: CustomTkinter は Tk 8.6 以上が必要（Tk 8.5 では表示が崩れる）
